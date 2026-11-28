@@ -123,6 +123,11 @@ function love.update(dt)
         return
     end
 
+    if player.hp <= 0 then
+        gameOverActive = true
+        return
+    end
+
     local dialogOpen = narrator:isOpen()
     interactionMessageTimer = math.max(0, interactionMessageTimer - dt)
     if interactionMessageTimer == 0 then
@@ -217,6 +222,14 @@ function love.keypressed(key)
         return
     end
 
+    if key == "2" then
+        player.hp = math.max(0, player.hp - 10)
+        return
+    elseif key == "3" then
+        player.qi = math.max(0, player.qi - 10)
+        return
+    end
+
     if key == "escape" then
         love.event.quit()
     end
@@ -240,6 +253,27 @@ function love.keypressed(key)
             end
         end
     end
+end
+
+
+function drawStatBar(label, current, maximum, x, y, color)
+    local width, height = 140, 16
+    local fraction = math.max(0, math.min(1, current / maximum))
+
+    -- draw the full background
+    love.graphics.setColor(0.12, 0.12, 0.15)
+    love.graphics.rectangle("fill", x, y, width, height)
+
+    -- fill only the portion the player has left
+    love.graphics.setColor(color)
+    love.graphics.rectangle("fill", x, y, width * fraction, height)
+
+    -- center the label over the bar.
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf(
+        ("%s %d / %d"):format(label, current, maximum),
+        x, y, width, "center"
+    )
 end
 
 function love.draw()
@@ -292,8 +326,9 @@ function love.draw()
 
     cam:detach()
 
-    -- draw scores, health
-    love.graphics.print("x = " .. math.floor(player.x) .. " y = " .. math.floor(player.y), 10, 10)
+    local coordinates = "x = " .. math.floor(player.x) .. " y = " .. math.floor(player.y)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf(coordinates, 10, 10, love.graphics.getWidth() - 20, "right")
     if interactionMessage then
         local width = love.graphics.getWidth()
         love.graphics.setColor(0, 0, 0, 0.85)
@@ -301,6 +336,9 @@ function love.draw()
         love.graphics.setColor(1, 1, 1)
         love.graphics.printf(interactionMessage, 15, 40, width - 30)
     end
+
+    drawStatBar("HP", player.hp, player.maxHp, 10, 10, {0.72, 0.18, 0.24})
+    drawStatBar("Qi", player.qi, player.maxQi, 160, 10, {0.18, 0.45, 0.72})
 
     narrator:draw()
 end
