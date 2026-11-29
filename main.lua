@@ -78,7 +78,10 @@ function love.load()
     menuActive = true
     introActive = true
     gameOverActive = false
+    -- deals with the first wooden sword death by wandering village carelessly
     deathRequested = false
+    deathMessage = nil
+    deathStoryActive = false
 
     -- fonts for the opening cutscene
     introTitleFont = love.graphics.newFont(24)
@@ -151,13 +154,30 @@ function love.update(dt)
     end
 
     -- don't update gameplay during the opening cutscene
-    if introActive or gameOverActive then
+    if introActive or gameOverActive or deathStoryActive then
         return
     end
 
     -- handle death caused by villager's dialogue choice
     if deathRequested then
         deathRequested = false
+
+        -- explain why this death happened
+        deathMessage = [[
+    It was nighttime. You slipped on wet mud from the recent rain and fell headfirst onto a sharp, up-standing wooden training sword someone carelessly left outside.
+
+    ENDING 1: THE WORLD'S MOST PATHETIC DEATH
+
+    The ascended immortals in heaven witnessed everything and laughed for a full hour at your misfortune.
+
+    Your glorious cultivation journey ended before it even began.
+
+    AUTHOR'S NOTE:
+    The moral of the story is that surviving a cultivation world is very, very difficult.
+        ]]
+
+        -- show death story first and not game over
+        deathStoryActive = true
         gameOverActive = true
 
         narrator:close()
@@ -250,6 +270,14 @@ function love.keypressed(key)
         return
     end
 
+    -- death story controls
+    if deathStoryActive then
+        if key == "space" or key == "return" then
+            deathStoryActive = false
+            gameOverActive = true
+        end
+    end
+
     if gameOverActive then
         local action = GameOver.keypressed(key)
 
@@ -300,6 +328,53 @@ function love.draw()
     -- draw opening cutscene
     if introActive then
         Intro.draw()
+        return
+    end
+
+    -- show death explanation before Game Over
+    if deathStoryActive then
+        local w, h = love.graphics.getDimensions()
+
+        love.graphics.clear(0.15, 0.02, 0.04)
+        love.graphics.setColor(1, 1, 1)
+
+        -- title
+        love.graphics.setFont(introTitleFont)
+        love.graphics.printf(
+            "YOUR CULTIVATION JOURNEY ENDS",
+            30,
+            h * 0.15,
+            w - 60,
+            "center"
+        )
+
+        -- death story
+        love.graphics.setFont(introBodyFont)
+
+        local message = deathMessage or "You died."
+
+        message = message:gsub("\n[ \t]+", "\n")
+        message = message:gsub("^%s+", "")
+        message = message:gsub("%s+$", "")
+
+        love.graphics.printf(
+            message,
+            50,
+            h * 0.28,
+            w - 100,
+            "left"
+        )
+
+        -- continue instructions
+        love.graphics.setFont(introPromptFont)
+        love.graphics.printf(
+            "Press SPACE or ENTER to continue",
+            0,
+            h - 60,
+            w,
+            "center"
+        )
+
         return
     end
 

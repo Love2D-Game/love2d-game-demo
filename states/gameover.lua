@@ -23,6 +23,7 @@ function GameOver.draw()
         "center"
     )
 
+    -- death explanation
     love.graphics.setFont(promptFont)
     love.graphics.printf(
         "Enter to return to Main Menu  |  Esc to quit",
@@ -31,6 +32,8 @@ function GameOver.draw()
         width,
         "center"
     )
+
+    love.graphics.setColor(1, 1, 1)
 end
 
 function GameOver.keypressed(key)
