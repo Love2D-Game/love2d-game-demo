@@ -10,6 +10,8 @@ local Intro = require('states.intro')
 local Player = require('systems.player')
 local Collision = require('systems.collision')
 local Map = require('systems.map')
+local Interactions = require('systems.interactions')
+local UI = require('systems.ui_style')
 
 function love.load()
     camera = require 'libraries/camera'
@@ -27,12 +29,17 @@ function love.load()
         villageMapPath
     )
 
+    -- test if village interactables are loaded
+    print("Interactables loaded:", #interactables)
+
     interactionMessage = nil
     interactionMessageTimer = 0
 
     cam = camera()
 
     love.graphics.setDefaultFilter("nearest", "nearest")
+
+    UI.init()
 
     -- create player and load animations
     player = Player.load(anim8)
@@ -86,6 +93,17 @@ function findNearestNPC()
 end
 
 function interactWithObject(object)
+    -- check for special interactions first
+    local specialMessage = Interactions.handle(object)
+
+    if specialMessage then
+        interactionMessage = specialMessage
+        -- reset the timer so the message will display for a few seconds
+        interactionMessageTimer = 3
+        return
+    end
+
+    -- otherwise, let map.lua handle the interaction
     local result = Map.interact(
         object,
         player,
@@ -161,14 +179,22 @@ function love.update(dt)
         nearbyObject = nil
     else
         nearbyNPC = findNearestNPC()
-        nearbyObject = not nearbyNPC and Interactables.nearest(interactables, player.x, player.y) or nil
+        nearbyObject = not nearbyNPC and Interactables.nearest(
+            interactables,
+            player.x,
+            player.y
+        ) or nil
     end
     narrator:update(dt)
 end
 
 function drawInteractionPrompt(npc)
-    love.graphics.setColor(1,1,1)
-    love.graphics.print("Press E", npc.x - 25, npc.y - 25)
+    UI.drawPrompt("E: Talk", {
+        x = npc.x - 20,
+        y = npc.y,
+        width = 40,
+        height = 0
+    })
 end
 
 function love.keypressed(key)
@@ -285,22 +311,18 @@ function love.draw()
         if nearbyNPC then
             drawInteractionPrompt(nearbyNPC)
         elseif nearbyObject then
-            love.graphics.setColor(1, 1, 1)
-            love.graphics.print((nearbyObject.properties or {}).prompt or ("E: " .. nearbyObject.name),
-                nearbyObject.x, nearbyObject.y - 25)
+            local promptText =
+                (nearbyObject.properties or {}).prompt
+                or ("E: " .. nearbyObject.name)
+
+            UI.drawPrompt(promptText, nearbyObject)
         end
 
     cam:detach()
 
     -- draw scores, health
     love.graphics.print("x = " .. math.floor(player.x) .. " y = " .. math.floor(player.y), 10, 10)
-    if interactionMessage then
-        local width = love.graphics.getWidth()
-        love.graphics.setColor(0, 0, 0, 0.85)
-        love.graphics.rectangle("fill", 5, 30, width - 10, 105)
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.printf(interactionMessage, 15, 40, width - 30)
-    end
+    UI.drawMessage(interactionMessage)
 
     narrator:draw()
 end
