@@ -171,7 +171,18 @@ function narrator:_pump(state)
             options[i] = {
                 choice.text,
                 function()
+                    -- save which option player selected
                     story:choose(i)
+
+                    -- tell main.lua about selected option
+                    if narrator.onChoiceSelected then
+                        narrator.onChoiceSelected(
+                            choice.text,
+                            state.npc and state.npc.script
+                        )
+                    end
+
+                    -- continue story normally unless choice triggered a special event
                     narrator:_pump(state)
                 end,
             }
@@ -257,6 +268,15 @@ end
 
 function narrator:isOpen()
     return Talkies.isOpen()
+end
+
+-- prevent NPC dialogue from remaining open when player dies
+function narrator:close()
+    Talkies.clearMessages()
+
+    for _, npc in ipairs(self._boundNPCs) do
+        npc.isTalking = false
+    end
 end
 
 return narrator

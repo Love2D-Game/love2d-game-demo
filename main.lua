@@ -52,6 +52,19 @@ function love.load()
     -- create villager character
     characterVillager = narrator:newCharacter("Villager", "sprites/villager-avatar.png")
 
+    -- listen for villager's dialogue choices
+    narrator.onChoiceSelected = function(choiceText, scriptName)
+        if scriptName == "VillageIntro"
+            and choiceText:find(
+                "Explore the village surroundings",
+                1,
+                true
+            ) then
+
+            deathRequested = true
+        end
+    end
+
     -- connect the villager to your Ink story
     narrator:bindNPC(myNPC, characterVillager, "VillageIntro")
 
@@ -65,6 +78,7 @@ function love.load()
     menuActive = true
     introActive = true
     gameOverActive = false
+    deathRequested = false
 
     -- fonts for the opening cutscene
     introTitleFont = love.graphics.newFont(24)
@@ -138,6 +152,20 @@ function love.update(dt)
 
     -- don't update gameplay during the opening cutscene
     if introActive or gameOverActive then
+        return
+    end
+
+    -- handle death caused by villager's dialogue choice
+    if deathRequested then
+        deathRequested = false
+        gameOverActive = true
+
+        narrator:close()
+
+        nearbyNPC = nil
+        nearbyObject = nil
+        interactionMessage = nil
+
         return
     end
 
@@ -234,12 +262,6 @@ function love.keypressed(key)
             love.event.quit()
         end
 
-        return
-    end
-
-    -- this is temporary death trigger
-    if key == "1" and not introActive and not gameOverActive then
-        gameOverActive = true
         return
     end
 

@@ -150,7 +150,7 @@ function Intro.draw()
     love.graphics.setFont(promptFont)
 
     love.graphics.printf(
-        "Press SPACE to continue",
+        "Press SPACE or ENTER to continue",
         0,
         h - 60,
         w,
