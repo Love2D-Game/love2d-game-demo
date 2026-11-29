@@ -33,7 +33,6 @@ function love.load()
     print("Interactables loaded:", #interactables)
 
     interactionMessage = nil
-    interactionMessageTimer = 0
 
     cam = camera()
 
@@ -115,8 +114,6 @@ function interactWithObject(object)
 
     if specialMessage then
         interactionMessage = specialMessage
-        -- reset the timer so the message will display for a few seconds
-        interactionMessageTimer = 3
         return
     end
 
@@ -144,7 +141,6 @@ function interactWithObject(object)
 
     -- otherwise display the object's message
     interactionMessage = result.message
-    interactionMessageTimer = 3
 end
 
 function love.update(dt)
@@ -190,12 +186,9 @@ function love.update(dt)
     end
 
     local dialogOpen = narrator:isOpen()
-    interactionMessageTimer = math.max(0, interactionMessageTimer - dt)
-    if interactionMessageTimer == 0 then
-        interactionMessage = nil
-    end
+    local messageOpen = interactionMessage ~= nil
 
-    if not dialogOpen then
+    if not dialogOpen and not messageOpen then
         Player.update(player, dt, function(x, y)
             return Collision.isBlocked(
                 gameMap,
@@ -222,7 +215,7 @@ function love.update(dt)
 
     if currentMapPath == villageMapPath then myNPC:update(dt) end
 
-    if dialogOpen then
+    if dialogOpen or messageOpen then
         nearbyNPC = nil
         nearbyObject = nil
     else
@@ -295,6 +288,14 @@ function love.keypressed(key)
 
     if key == "escape" then
         love.event.quit()
+    end
+
+    -- close village interaction messages with space/enter
+    if interactionMessage then
+        if key == "space" or key == "return" then
+            interactionMessage = nil
+        end
+        return
     end
 
     if narrator:isOpen() then

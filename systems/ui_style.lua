@@ -49,13 +49,14 @@ function UI.drawMessage(message)
     love.graphics.origin()
     love.graphics.setFont(UI.font)
 
+    -- padding sizes code done by ChatGPT
     local textW = boxW - UI.padding * 2
     local _, lines = UI.font:getWrap(message, textW)
 
     local lineH = UI.font:getHeight() * 1.2
     local boxH = math.max(
         105,
-        #lines * lineH + UI.padding * 2
+        #lines * lineH + UI.padding * 3 + UI.font:getHeight()
     )
 
     local boxX = margin
@@ -70,6 +71,19 @@ function UI.drawMessage(message)
         boxY + UI.padding,
         textW,
         "left"
+    )
+
+    -- show how to dismiss interaction message
+    local continueText = "Press SPACE or ENTER to continue"
+
+    love.graphics.setColor(UI.titleColor)
+
+    love.graphics.printf(
+        continueText,
+        boxX + UI.padding,
+        boxY + boxH - UI.padding - UI.font:getHeight(),
+        textW,
+        "right"
     )
 
     love.graphics.pop()
