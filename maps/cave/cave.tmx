@@ -309,6 +309,8 @@
    <properties>
     <property name="dialogue" value="A small porcelain vial contains several spirit-refining pills."/>
     <property name="interactionRadius" type="float" value="57.4"/>
+    <property name="itemId" value="spirit_pill"/>
+    <property name="quantity" type="int" value="3"/>
    </properties>
    <point/>
   </object>

@@ -5,11 +5,15 @@ local villageMapPath = 'maps/village_map/new_village.lua'
 local Menu = require('states.menu')
 local GameOver = require('states.gameover')
 local Intro = require('states.intro')
+local InventoryHUD = require("states.inventory_hud")
 
 -- load systems files
 local Player = require('systems.player')
 local Collision = require('systems.collision')
 local Map = require('systems.map')
+local Inventory = require("systems.inventory")
+
+local collectedPickups = {}
 
 function love.load()
     camera = require 'libraries/camera'
@@ -17,6 +21,8 @@ function love.load()
     NPC = require 'libraries/npc'
     narrator = require 'libraries/narrator'
     Interactables = require 'libraries/interactables'
+
+    collectedPickups = {}
 
     -- start in the village map
     currentMapPath = villageMapPath
@@ -68,6 +74,7 @@ function love.load()
     Menu.init(introTitleFont, introBodyFont, introPromptFont)
     GameOver.init(introTitleFont, introPromptFont)
     Intro.init(introTitleFont, introBodyFont, introPromptFont)
+    InventoryHUD.init(introTitleFont, introBodyFont)
 end
 
 function findNearestNPC()
@@ -91,6 +98,30 @@ function interactWithObject(object)
         player,
         villageMapPath
     )
+
+    local properties = object.properties or {}
+    local itemId = properties.itemId
+
+    if itemId then
+        local pickupKey = currentMapPath .. ":" .. object.id
+        local quantity = properties.quantity or 1
+
+        if collectedPickups[pickupKey] then
+            interactionMessage = "You already picked this up."
+        else
+            local added, message = Inventory.add(player, itemId, quantity)
+
+            if added then
+                collectedPickups[pickupKey] = true
+                interactionMessage = ("Picked up %s ×%d."):format(object.name, quantity)
+            else
+                interactionMessage = message
+            end
+        end
+
+    interactionMessageTimer = 3
+    return
+end
 
     -- if object sends us to another map
     if result.map then
@@ -134,7 +165,7 @@ function love.update(dt)
         interactionMessage = nil
     end
 
-    if not dialogOpen then
+    if not dialogOpen and not InventoryHUD.isOpen then
         Player.update(player, dt, function(x, y)
             return Collision.isBlocked(
                 gameMap,
@@ -161,7 +192,7 @@ function love.update(dt)
 
     if currentMapPath == villageMapPath then myNPC:update(dt) end
 
-    if dialogOpen then
+    if dialogOpen or InventoryHUD.isOpen then
         nearbyNPC = nil
         nearbyObject = nil
     else
@@ -213,6 +244,18 @@ function love.keypressed(key)
             love.event.quit()
         end
 
+        return
+    end
+
+    -- route key press to inventory controls
+    if InventoryHUD.isOpen then
+        InventoryHUD.keypressed(key, player)
+        return
+    end
+
+    -- opens inventory HUD if not already open and narrator is not open
+    if key == "i" and not narrator:isOpen() then
+        InventoryHUD.open(player)
         return
     end
 
@@ -341,4 +384,5 @@ function love.draw()
     drawStatBar("Qi", player.qi, player.maxQi, 160, 10, {0.18, 0.45, 0.72})
 
     narrator:draw()
+    InventoryHUD.draw(player, not narrator:isOpen())
 end

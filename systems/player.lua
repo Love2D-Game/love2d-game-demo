@@ -4,6 +4,9 @@ local Player = {}
 function Player.load(anim8)
     local player = {}
 
+    -- create inventory
+    player.inventory = {}
+
     -- hp and qi
     player.maxHp = 100
     player.hp = player.maxHp
