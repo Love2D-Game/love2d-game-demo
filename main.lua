@@ -180,6 +180,8 @@ function interactWithObject(object)
                 .. "barrier prevents you from entering. "
                 .. "You sense that a mysterious artifact "
                 .. "is needed to unlock its power."
+                .. "\n\nPerhaps you should head south "
+                .. "and explore beyond the village."
         end
 
         return
