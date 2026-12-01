@@ -12,18 +12,17 @@ function Data.newPlayer()
         exp = 0,
         expNext = 100,
 
-        maxHP = 120,
-        hp = 120,
+        maxHP = 100,
+        hp = 100,
 
         maxMP = 40,
         mp = 40,
 
         attack = 25,
         defense = 10,
-        magic = 20,
+        magic = 5,
         speed = 15,
 
-        gold = 0,
         defending = false
     }
 end
@@ -31,34 +30,16 @@ end
 function Data.newEnemies()
     return {
         {
-            name = "Slime",
-            maxHP = 70,
-            hp = 70,
+            name = "sect leader",
+            maxHP = 150,
+            hp = 150,
 
-            attack = 18,
-            defense = 5,
-            magic = 5,
-            speed = 8,
+            attack = 40,
+            defense = 30,
+            magic = 40,
+            speed = 15,
 
             exp = 30,
-            gold = 10,
-
-            alive = true,
-            defending = false
-        },
-
-        {
-            name = "Goblin",
-            maxHP = 100,
-            hp = 100,
-
-            attack = 22,
-            defense = 8,
-            magic = 5,
-            speed = 12,
-
-            exp = 50,
-            gold = 20,
 
             alive = true,
             defending = false
@@ -69,20 +50,20 @@ end
 Data.skills = {
     {
         name = "Fire",
-        cost = 8,
-        power = 35
+        cost = 10,
+        power = 20
     },
 
     {
         name = "Heal",
         cost = 10,
-        power = 35
+        power = 15
     },
 
     {
         name = "Power Strike",
-        cost = 5,
-        power = 50
+        cost = 20,
+        power = 40
     }
 }
 
