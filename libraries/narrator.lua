@@ -83,7 +83,7 @@ function narrator:init()
     Talkies.titleBorderColor = UI.border
     Talkies.titleColor = UI.titleColor
 
-    Talkies.height = 210
+    Talkies.height = 200
 
     -- Track which NPCs are currently bound so we can iterate them later.
     self._boundNPCs = {}

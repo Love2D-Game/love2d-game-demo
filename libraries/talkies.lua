@@ -374,44 +374,61 @@ function Talkies.draw()
 
   -- Message options (when shown)
   if currentDialog:showOptions() and currentMessage.complete then
+    -- design and layout helped by ChatGPT
     if currentDialog.inlineOptions then
-      local optionsY = textY + currentDialog.font:getHeight() * #modmsg
+        local optionsX = textX
+        local optionsY = textY + textH * #modmsg + 12
 
-      local optionsX = textX + currentDialog.padding
+        local optionsW =
+            boxX + boxW - currentDialog.padding - optionsX
 
-      local availableWidth =
-          boxX + boxW - currentDialog.padding - optionsX
+        local lineHeight =
+            currentDialog.font:getHeight() * 1.25
 
-      local lineHeight = currentDialog.font:getHeight()
+        for k, option in ipairs(currentDialog.options) do
+            local selected = (k == currentDialog.optionIndex)
 
-      for k, option in ipairs(currentDialog.options) do
-        -- show indicator beside the selected choice
-        local prefix = "  "
+            local optionText
 
-        if k == currentDialog.optionIndex then
-            prefix = currentDialog.optionCharacter .. " "
-        end
+            if selected then
+                optionText = "> " .. option[1] .. " <"
+                love.graphics.setColor(1, 0.85, 0.35, 1)
+            else
+                optionText = "  " .. option[1]
+                love.graphics.setColor(1, 1, 1, 1)
+            end
 
-        local optionText = prefix .. option[1]
-
-        -- auto wrap long choices
-        love.graphics.printf(
-            optionText,
-            optionsX,
-            optionsY,
-            availableWidth,
-            "left"
-        )
-
-        -- move down by actual number of wrapped lines
-        local _, wrappedLines =
-            currentDialog.font:getWrap(
+            -- wrap longer choices inside dialogue box
+            love.graphics.printf(
                 optionText,
-                availableWidth
+                optionsX,
+                optionsY,
+                optionsW,
+                "left"
             )
 
-        optionsY = optionsY + lineHeight * #wrappedLines + 4
-      end
+            local _, wrappedLines =
+                currentDialog.font:getWrap(
+                    optionText,
+                    optionsW
+                )
+
+            optionsY = optionsY
+                + lineHeight * #wrappedLines + 8
+        end
+
+        -- keyboard instructions
+        love.graphics.setColor(0.75, 0.78, 0.82, 1)
+
+        love.graphics.printf(
+            "UP / DOWN: Select     ENTER / SPACE: Confirm",
+            optionsX,
+            optionsY + 4,
+            optionsW,
+            "center"
+        )
+
+        love.graphics.setColor(1, 1, 1, 1)
     else
       local optionWidth = 0
       
