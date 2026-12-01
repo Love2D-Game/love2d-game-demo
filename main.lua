@@ -44,7 +44,7 @@ function love.load()
     -- create player and load animations
     player = Player.load(anim8)
 
-    myNPC = NPC.new('sprites/villager.png', 844, 372, 80, 0, 19, 32, 3)
+    myNPC = NPC.new('sprites/villager.png', 844, 368, 80, 0, 19, 32, 3)
 
     -- narrator init
     narrator:init()
@@ -343,7 +343,7 @@ function love.update(dt)
 
     end
 
-    -- Player coordinates mark the sprite's top-left; follow its visual center.
+    -- player coordinates mark the sprite's top-left; follow its visual center.
     local frameWidth, frameHeight = player.anim:getDimensions()
     cam:lookAt(player.x + frameWidth * 2.5 / 2, player.y + frameHeight * 2.5 / 2)
 
