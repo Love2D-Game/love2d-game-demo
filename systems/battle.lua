@@ -102,22 +102,14 @@ local function victory(battle)
     battle.state = "victory"
 
     local totalEXP = 0
-    local totalGold = 0
 
     for _, enemy in ipairs(battle.enemies) do
         totalEXP = totalEXP + enemy.exp
-        totalGold = totalGold + enemy.gold
     end
-
-    battle.player.gold = battle.player.gold + totalGold
 
     gainEXP(battle, totalEXP)
 
     addLog(battle, "Battle won!")
-    addLog(
-        battle,
-        "You received " .. totalGold .. " gold."
-    )
 end
 
 local function defeat(battle)
@@ -349,7 +341,7 @@ function Battle.new()
     return battle
 end
 
--- Replay the encounter, keeping earned levels/gold
+-- Replay the encounter, keeping earned levels
 function Battle.restart(battle)
     battle.player.hp = battle.player.maxHP
     battle.player.mp = battle.player.maxMP

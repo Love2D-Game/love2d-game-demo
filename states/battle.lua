@@ -232,10 +232,6 @@ local function drawVictory(battle)
         0, 250, WIDTH, "center"
     )
 
-    love.graphics.printf(
-        "Gold: " .. battle.player.gold,
-        0, 280, WIDTH, "center"
-    )
 
     love.graphics.printf(
         "Press ENTER to play again",
