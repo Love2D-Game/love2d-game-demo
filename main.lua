@@ -307,19 +307,40 @@ function love.update(dt)
             end
         )
 
-        -- make it a death flag later, for now just return to village for testing
         if caught then
-            returnToVillage(
-                "The familiar villager catches you "
-                .. "before you can reach the end of "
-                .. "the library. You barely escape "
-                .. "with your life, but the magical "
-                .. "stone remains out of reach. "
-                .. "You will have to try again."
-            )
+            -- stop library chase
+            LibraryChase.stop()
+
+            -- explain how the player died
+            deathMessage = [[
+        You sprint between the bookshelves, desperately trying to escape the familiar villager.
+        As you flail around in panic, the footsteps behind you grow louder.
+
+        Before you can reach the exit, the villager catches you by the collar.
+        "Nyehehe... you really thought you could escape me?"
+
+        With one terrifying drop kick, your body flew towards the ceiling, breaking it cleanly.
+        The force of the kick was so strong that you kept traveling up in the air.
+        When you landed on grass, a cow was startled and led their herd to trample over you.
+
+        Cause of Death: Caught by the village chief, who turned out to be the all-powerful sect leader. Actual death was due to a cow and their family. Wow mian. Didn't know someone can fail like that. 😲
+
+        Author's Note: So... just a hint... try to survive the library chase and get... a special stone. AHEM.
+            ]]
+
+            -- Show the dark red death story first
+            deathStoryActive = true
+            gameOverActive = false
+
+            -- Clear any active interactions
+            narrator:close()
+            interactionMessage = nil
+            nearbyNPC = nil
+            nearbyObject = nil
 
             return
         end
+
     end
 
     -- Player coordinates mark the sprite's top-left; follow its visual center.
