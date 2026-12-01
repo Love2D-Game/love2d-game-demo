@@ -59,15 +59,54 @@ function Collision.isVillageBlocked(gameMap, x, y)
     return false
 end
 
--- choose collision system for the current map
+-- choose collision system for current map (chatgpt)
 function Collision.isBlocked(gameMap, currentMapPath, villageMapPath, x, y)
 
     if currentMapPath == villageMapPath then
         return Collision.isVillageBlocked(gameMap, x, y)
-    else
-        -- other-map library returns true when a position is allowed, so invert result
-        return not MapCollision.canStand(gameMap, x, y)
     end
+
+    -- other maps with Tiled rectangle collision objects
+    local collisionLayer = gameMap.layers["Collisions"]
+
+    if collisionLayer and collisionLayer.type == "objectgroup" then
+
+        -- player's feet collision box
+        local px = x + 12
+        local py = y + 52
+        local pw = 24
+        local ph = 18
+
+        -- map boundaries
+        local mapW = gameMap.width * gameMap.tilewidth
+        local mapH = gameMap.height * gameMap.tileheight
+
+        if px < 0 or py < 0
+            or px + pw > mapW
+            or py + ph > mapH then
+
+            return true
+        end
+
+        -- check Tiled collision rectangles
+        for _, obj in ipairs(collisionLayer.objects) do
+            if obj.shape == "rectangle" then
+
+                if px < obj.x + obj.width
+                    and px + pw > obj.x
+                    and py < obj.y + obj.height
+                    and py + ph > obj.y then
+
+                    return true
+                end
+            end
+        end
+
+        return false
+    end
+
+    -- preserve existing tile-based collisions for other maps
+    return not MapCollision.canStand(gameMap, x, y)
 end
 
 return Collision

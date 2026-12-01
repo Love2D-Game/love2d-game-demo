@@ -46,8 +46,9 @@ function LibraryChase.start(map)
         3
     )
 
-    -- Chase speed, measured in pixels per second
-    enemy.chaseSpeed = 105
+    -- chase speed, measured in pixels per second
+    -- nyehehe make the sect elder fasttt
+    enemy.chaseSpeed = 150
 
     active = true
 end
@@ -86,21 +87,27 @@ function LibraryChase.update(dt, player, isBlocked)
             or enemy.animations.up
     end
 
+    -- chasing code adapted from chatgpt help
     if distance > 0 then
         local movement = enemy.chaseSpeed * dt
 
         local moveX = dx / distance * movement
         local moveY = dy / distance * movement
 
-        -- respect map collisions on each axis
         local nextX = enemy.x + moveX
         local nextY = enemy.y + moveY
 
-        if not isBlocked(nextX - 24, enemy.y - 61) then
+        -- Collision.isBlocked expects player-style coordinates, so convert NPC center to those
+        local function enemyBlocked(x, y)
+            return isBlocked(x - 24, y - 16)
+        end
+
+        -- check X and Y separately to allow sliding along walls
+        if not enemyBlocked(nextX, enemy.y) then
             enemy.x = nextX
         end
 
-        if not isBlocked(enemy.x - 24, nextY - 61) then
+        if not enemyBlocked(enemy.x, nextY) then
             enemy.y = nextY
         end
     end
