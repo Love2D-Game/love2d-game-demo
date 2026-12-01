@@ -12,6 +12,7 @@ local Collision = require('systems.collision')
 local Map = require('systems.map')
 local Interactions = require('systems.interactions')
 local UI = require('systems.ui_style')
+local LibraryChase = require('systems.library_chase')
 
 function love.load()
     camera = require 'libraries/camera'
@@ -91,7 +92,42 @@ function love.load()
     Menu.init(introTitleFont, introBodyFont, introPromptFont)
     GameOver.init(introTitleFont, introPromptFont)
     Intro.init(introTitleFont, introBodyFont, introPromptFont)
+
+    -- library and cultivation progression
+    hasMagicalStone = false
+    timeTravelled = false
+    ascendedActive = false
+
+    LibraryChase.stop()
 end
+
+-- recognize library by its map file path (chatgpt helped with this)
+local function isLibraryMap(path)
+    return path
+        and path:lower():find("library", 1, true) ~= nil
+end
+
+-- return to village map after library chase if player got stone
+local function returnToVillage(message)
+    LibraryChase.stop()
+
+    gameMap, interactables = Map.load(
+        villageMapPath,
+        villageMapPath
+    )
+
+    currentMapPath = villageMapPath
+
+    -- current starting position from Player.load()
+    player.x = 720
+    player.y = 1200
+
+    nearbyNPC = nil
+    nearbyObject = nil
+
+    interactionMessage = message
+end
+
 
 function findNearestNPC()
     if currentMapPath ~= villageMapPath then return nil end
@@ -109,6 +145,46 @@ function findNearestNPC()
 end
 
 function interactWithObject(object)
+    -- collect magical stone at end of library
+    if object.name == "MagicalStone"
+        and isLibraryMap(currentMapPath) then
+
+        hasMagicalStone = true
+        timeTravelled = true
+
+        -- change text later, for now it's this text
+        returnToVillage(
+            "The magical stone begins to glow. "
+            .. "Time twists around you, and the library "
+            .. "disappears. You awaken in the village "
+            .. "once more, carrying the power to change "
+            .. "your fate. The spiritual qi pool is "
+            .. "finally within your reach."
+        )
+
+        return
+    end
+
+    -- spiritual qi pool progression (can now use it after taking stone)
+    if object.name == "QiPool"
+        and currentMapPath == villageMapPath then
+
+        if hasMagicalStone and timeTravelled then
+            ascendedActive = true
+            interactionMessage = nil
+            nearbyObject = nil
+        else
+            interactionMessage =
+                "The spiritual qi pool glows with "
+                .. "immense power, but an invisible "
+                .. "barrier prevents you from entering. "
+                .. "You sense that a mysterious artifact "
+                .. "is needed to unlock its power."
+        end
+
+        return
+    end
+
     -- check for special interactions first
     local specialMessage = Interactions.handle(object)
 
@@ -136,6 +212,13 @@ function interactWithObject(object)
         nearbyObject = nil
         interactionMessage = nil
 
+        -- start library ambush upon entering!
+        if isLibraryMap(currentMapPath) then
+            LibraryChase.start(gameMap)
+        else
+            LibraryChase.stop()
+        end
+
         return
     end
 
@@ -151,6 +234,11 @@ function love.update(dt)
 
     -- don't update gameplay during the opening cutscene
     if introActive or gameOverActive or deathStoryActive then
+        return
+    end
+
+    -- pause for ending success
+    if ascendedActive then
         return
     end
 
@@ -198,6 +286,40 @@ function love.update(dt)
                 y
             )
         end)
+    end
+
+    -- library ambush and chase
+    if isLibraryMap(currentMapPath)
+        and not dialogOpen
+        and not messageOpen then
+
+        local caught = LibraryChase.update(
+            dt,
+            player,
+            function(x, y)
+                return Collision.isBlocked(
+                    gameMap,
+                    currentMapPath,
+                    villageMapPath,
+                    x,
+                    y
+                )
+            end
+        )
+
+        -- make it a death flag later, for now just return to village for testing
+        if caught then
+            returnToVillage(
+                "The familiar villager catches you "
+                .. "before you can reach the end of "
+                .. "the library. You barely escape "
+                .. "with your life, but the magical "
+                .. "stone remains out of reach. "
+                .. "You will have to try again."
+            )
+
+            return
+        end
     end
 
     -- Player coordinates mark the sprite's top-left; follow its visual center.
@@ -257,6 +379,16 @@ function love.keypressed(key)
         local action = Intro.keypressed(key)
 
         if action == "finished" then
+            introActive = false
+        end
+
+        return
+    end
+
+    -- immortality ending controls (winning)
+    if ascendedActive then
+        if key == "space" or key == "return" then
+            love.load()
             introActive = false
         end
 
@@ -385,6 +517,61 @@ function love.draw()
         return
     end
 
+    -- immortality good ending
+    if ascendedActive then
+        local w, h = love.graphics.getDimensions()
+
+        -- drawing done by chatgpt code
+        love.graphics.clear(0.06, 0.10, 0.16)
+
+        love.graphics.setColor(0.95, 0.83, 0.55)
+        love.graphics.setFont(introTitleFont)
+
+        love.graphics.printf(
+            "ASCENSION",
+            30,
+            h * 0.18,
+            w - 60,
+            "center"
+        )
+
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.setFont(introBodyFont)
+
+        local endingText =
+            "The magical stone dissolves into the "
+            .. "spiritual qi pool.\n\n"
+            .. "An overwhelming surge of spiritual "
+            .. "energy flows through your body. "
+            .. "The heavens tremble as your mortal "
+            .. "limitations fall away.\n\n"
+            .. "After countless hardships, you have "
+            .. "finally achieved immortality."
+
+        love.graphics.printf(
+            endingText,
+            55,
+            h * 0.35,
+            w - 110,
+            "center"
+        )
+
+        love.graphics.setColor(0.95, 0.83, 0.55)
+        love.graphics.setFont(introPromptFont)
+
+        love.graphics.printf(
+            "Press SPACE or ENTER to return to menu",
+            0,
+            h - 65,
+            w,
+            "center"
+        )
+
+        love.graphics.setColor(1, 1, 1)
+
+        return
+    end
+
     -- village/other gameplay maps
     cam:attach()
         local function drawTiles(layers)
@@ -400,6 +587,12 @@ function love.draw()
         end
 
         drawTiles(gameMap.layers)
+
+        -- draw hostile villager while in library
+        if isLibraryMap(currentMapPath) then
+            LibraryChase.draw()
+        end
+
         Player.draw(player)
         
         if currentMapPath == villageMapPath then
