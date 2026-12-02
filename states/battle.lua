@@ -1,4 +1,4 @@
-
+```lua
 -- states/battle.lua
 -- Draw the JRPG battle screen
 
@@ -11,9 +11,15 @@ local HEIGHT = 700
 local font
 local smallFont
 
+-- Enemy image
+local enemyImage
+
 function BattleScreen.init()
     font = love.graphics.newFont(24)
     smallFont = love.graphics.newFont(18)
+
+    -- Load enemy PNG
+    enemyImage = love.graphics.newImage("assets/sect-leader.png")
 end
 
 local function drawHPBar(x, y, w, h, value, maximum)
@@ -91,6 +97,7 @@ local function drawEnemies(battle)
         local pos = positions[i]
 
         if enemy.alive and pos then
+
             -- Yellow border shows target selection
             if i == battle.selectedEnemy then
                 love.graphics.setColor(1, 1, 0)
@@ -103,16 +110,18 @@ local function drawEnemies(battle)
                 )
             end
 
-            -- Placeholder enemy image
-            love.graphics.setColor(0.8, 0.2, 0.2)
+            -- Draw enemy PNG
+            love.graphics.setColor(1, 1, 1)
 
-            love.graphics.rectangle(
-                "fill",
-                pos.x, pos.y,
-                100, 100
+            love.graphics.draw(
+                enemyImage,
+                pos.x,
+                pos.y,
+                0,
+                100 / enemyImage:getWidth(),
+                100 / enemyImage:getHeight()
             )
 
-            love.graphics.setColor(1, 1, 1)
             love.graphics.setFont(smallFont)
 
             love.graphics.printf(
@@ -232,7 +241,6 @@ local function drawVictory(battle)
         0, 250, WIDTH, "center"
     )
 
-
     love.graphics.printf(
         "Press ENTER to play again",
         0, 350, WIDTH, "center"
@@ -305,3 +313,4 @@ function BattleScreen.draw(battle)
 end
 
 return BattleScreen
+```
