@@ -1,4 +1,3 @@
-```lua
 -- states/battle.lua
 -- Draw the JRPG battle screen
 
@@ -11,15 +10,12 @@ local HEIGHT = 700
 local font
 local smallFont
 
--- Enemy image
 local enemyImage
 
 function BattleScreen.init()
     font = love.graphics.newFont(24)
     smallFont = love.graphics.newFont(18)
-
-    -- Load enemy PNG
-    enemyImage = love.graphics.newImage("assets/sect-leader.png")
+    enemyImage = love.graphics.newImage("sprites/sect-leader.png")
 end
 
 local function drawHPBar(x, y, w, h, value, maximum)
@@ -89,28 +85,36 @@ end
 
 local function drawEnemies(battle)
     local positions = {
-        {x = 600, y = 150},
-        {x = 780, y = 250}
+    {x = 650, y = 300},
+    {x = 830, y = 350}
     }
+
+    local enemyWidth = 250
+    local enemyHeight = 315
 
     for i, enemy in ipairs(battle.enemies) do
         local pos = positions[i]
 
         if enemy.alive and pos then
 
-            -- Yellow border shows target selection
+            -- Calculate the scale needed for the PNG
+            local scaleX = enemyWidth / enemyImage:getWidth()
+            local scaleY = enemyHeight / enemyImage:getHeight()
+
+            -- Yellow target box
             if i == battle.selectedEnemy then
                 love.graphics.setColor(1, 1, 0)
 
                 love.graphics.rectangle(
                     "line",
-                    pos.x - 10,
-                    pos.y - 10,
-                    120, 120
+                    pos.x - enemyWidth / 2 - 10,
+                    pos.y - enemyHeight / 2 - 10,
+                    enemyWidth + 10,
+                    enemyHeight + 10
                 )
             end
 
-            -- Draw enemy PNG
+            -- Draw enemy centered on pos.x / pos.y
             love.graphics.setColor(1, 1, 1)
 
             love.graphics.draw(
@@ -118,29 +122,35 @@ local function drawEnemies(battle)
                 pos.x,
                 pos.y,
                 0,
-                100 / enemyImage:getWidth(),
-                100 / enemyImage:getHeight()
+                scaleX,
+                scaleY,
+                enemyImage:getWidth() / 2,
+                enemyImage:getHeight() / 2
             )
 
+            -- Enemy name
             love.graphics.setFont(smallFont)
 
             love.graphics.printf(
                 enemy.name,
-                pos.x - 20,
-                pos.y + 110,
+                pos.x - 70,
+                pos.y + enemyHeight / 2 + 10,
                 140,
                 "center"
             )
 
+            -- HP bar
             drawHPBar(
-                pos.x,
-                pos.y - 25,
-                100, 12,
+                pos.x - 50,
+                pos.y - enemyHeight / 2 - 25,
+                100,
+                12,
                 enemy.hp,
                 enemy.maxHP
             )
         end
     end
+
 end
 
 local function drawMenu(battle)
@@ -241,6 +251,7 @@ local function drawVictory(battle)
         0, 250, WIDTH, "center"
     )
 
+
     love.graphics.printf(
         "Press ENTER to play again",
         0, 350, WIDTH, "center"
@@ -313,4 +324,3 @@ function BattleScreen.draw(battle)
 end
 
 return BattleScreen
-```
