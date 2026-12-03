@@ -11,11 +11,14 @@ local font
 local smallFont
 
 local enemyImage
+local playerImage
 
 function BattleScreen.init()
     font = love.graphics.newFont(24)
     smallFont = love.graphics.newFont(18)
+
     enemyImage = love.graphics.newImage("sprites/sect-leader.png")
+    playerImage = love.graphics.newImage("sprites/main-character-battle.png")
 end
 
 local function drawHPBar(x, y, w, h, value, maximum)
@@ -37,50 +40,84 @@ local function drawHPBar(x, y, w, h, value, maximum)
 end
 
 local function drawPlayer(player)
-    -- Placeholder hero image
-    love.graphics.setColor(0.2, 0.4, 1)
-    love.graphics.rectangle(
-        "fill", 100, 180, 180, 180
-    )
+-- Change these numbers to resize the player
+local playerWidth = 125
+local playerHeight = 200
 
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.setFont(font)
+-- Player center position
+local playerX = 190
+local playerY = 270
 
-    love.graphics.printf(
-        player.name,
-        100, 370, 180, "center"
-    )
+-- Calculate image scaling
+local scaleX = playerWidth / playerImage:getWidth()
+local scaleY = playerHeight / playerImage:getHeight()
 
-    love.graphics.setFont(smallFont)
+-- Draw player PNG
+love.graphics.setColor(1, 1, 1)
 
-    love.graphics.print(
-        "Lv. " .. player.level,
-        100, 410
-    )
+love.graphics.draw(
+    playerImage,
+    playerX,
+    playerY,
+    0,
+    scaleX,
+    scaleY,
+    playerImage:getWidth() / 2,
+    playerImage:getHeight() / 2
+)
 
-    love.graphics.print("HP", 100, 440)
+-- Player name
+love.graphics.setFont(font)
 
-    drawHPBar(
-        140, 440, 180, 20,
-        player.hp, player.maxHP
-    )
+love.graphics.printf(
+    player.name,
+    playerX - 90,
+    playerY + playerHeight / 2 + 10,
+    180,
+    "center"
+)
 
-    love.graphics.print(
-        player.hp .. " / " .. player.maxHP,
-        140, 465
-    )
+love.graphics.setFont(smallFont)
 
-    love.graphics.print("MP", 100, 500)
+love.graphics.print(
+    "Lv. " .. player.level,
+    100,
+    410
+)
 
-    drawHPBar(
-        140, 500, 180, 20,
-        player.mp, player.maxMP
-    )
+love.graphics.print("HP", 100, 440)
 
-    love.graphics.print(
-        player.mp .. " / " .. player.maxMP,
-        140, 525
-    )
+drawHPBar(
+    140,
+    440,
+    180,
+    20,
+    player.hp,
+    player.maxHP
+)
+
+love.graphics.print(
+    player.hp .. " / " .. player.maxHP,
+    140,
+    465
+)
+
+love.graphics.print("MP", 100, 500)
+
+drawHPBar(
+    140,
+    500,
+    180,
+    20,
+    player.mp,
+    player.maxMP
+)
+
+love.graphics.print(
+    player.mp .. " / " .. player.maxMP,
+    140,
+    525
+)
 end
 
 local function drawEnemies(battle)
