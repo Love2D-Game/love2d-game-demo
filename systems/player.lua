@@ -4,6 +4,15 @@ local Player = {}
 function Player.load(anim8)
     local player = {}
 
+    -- create inventory
+    player.inventory = {}
+
+    -- hp and qi
+    player.maxHp = 100
+    player.hp = player.maxHp
+    player.maxQi = 50
+    player.qi = player.maxQi
+
     -- starting position
     player.x = 720
     player.y = 1200

@@ -5,11 +5,15 @@ local villageMapPath = 'maps/village_map/new_village.lua'
 local Menu = require('states.menu')
 local GameOver = require('states.gameover')
 local Intro = require('states.intro')
+local InventoryHUD = require("states.inventory_hud")
 
 -- load systems files
 local Player = require('systems.player')
 local Collision = require('systems.collision')
 local Map = require('systems.map')
+local Inventory = require("systems.inventory")
+
+local collectedPickups = {}
 local Interactions = require('systems.interactions')
 local UI = require('systems.ui_style')
 local LibraryChase = require('systems.library_chase')
@@ -20,6 +24,8 @@ function love.load()
     NPC = require 'libraries/npc'
     narrator = require 'libraries/narrator'
     Interactables = require 'libraries/interactables'
+
+    collectedPickups = {}
 
     -- start in the village map
     currentMapPath = villageMapPath
@@ -92,6 +98,7 @@ function love.load()
     Menu.init(introTitleFont, introBodyFont, introPromptFont)
     GameOver.init(introTitleFont, introPromptFont)
     Intro.init(introTitleFont, introBodyFont, introPromptFont)
+    InventoryHUD.init(introTitleFont, introBodyFont)
 
     -- library and cultivation progression
     hasMagicalStone = false
@@ -201,6 +208,30 @@ function interactWithObject(object)
         player,
         villageMapPath
     )
+
+    local properties = object.properties or {}
+    local itemId = properties.itemId
+
+    if itemId then
+        local pickupKey = currentMapPath .. ":" .. object.id
+        local quantity = properties.quantity or 1
+
+        if collectedPickups[pickupKey] then
+            interactionMessage = "You already picked this up."
+        else
+            local added, message = Inventory.add(player, itemId, quantity)
+
+            if added then
+                collectedPickups[pickupKey] = true
+                interactionMessage = ("Picked up %s ×%d."):format(object.name, quantity)
+            else
+                interactionMessage = message
+            end
+        end
+
+    interactionMessageTimer = 3
+    return
+end
 
     -- if object sends us to another map
     if result.map then
@@ -441,6 +472,32 @@ function love.keypressed(key)
         return
     end
 
+    -- route key press to inventory controls
+    if InventoryHUD.isOpen then
+        InventoryHUD.keypressed(key, player)
+        return
+    end
+
+    -- opens inventory HUD if not already open and narrator is not open
+    if key == "i" and not narrator:isOpen() then
+        InventoryHUD.open(player)
+        return
+    end
+
+    -- this is temporary death trigger
+    if key == "1" and not introActive and not gameOverActive then
+        gameOverActive = true
+        return
+    end
+
+    if key == "2" then
+        player.hp = math.max(0, player.hp - 10)
+        return
+    elseif key == "3" then
+        player.qi = math.max(0, player.qi - 10)
+        return
+    end
+
     if key == "escape" then
         love.event.quit()
     end
@@ -472,6 +529,27 @@ function love.keypressed(key)
             end
         end
     end
+end
+
+
+function drawStatBar(label, current, maximum, x, y, color)
+    local width, height = 140, 16
+    local fraction = math.max(0, math.min(1, current / maximum))
+
+    -- draw the full background
+    love.graphics.setColor(0.12, 0.12, 0.15)
+    love.graphics.rectangle("fill", x, y, width, height)
+
+    -- fill only the portion the player has left
+    love.graphics.setColor(color)
+    love.graphics.rectangle("fill", x, y, width * fraction, height)
+
+    -- center the label over the bar.
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf(
+        ("%s %d / %d"):format(label, current, maximum),
+        x, y, width, "center"
+    )
 end
 
 function love.draw()
@@ -638,5 +716,9 @@ function love.draw()
     love.graphics.print("x = " .. math.floor(player.x) .. " y = " .. math.floor(player.y), 10, 10)
     UI.drawMessage(interactionMessage)
 
+    drawStatBar("HP", player.hp, player.maxHp, 10, 10, {0.72, 0.18, 0.24})
+    drawStatBar("Qi", player.qi, player.maxQi, 160, 10, {0.18, 0.45, 0.72})
+
     narrator:draw()
+    InventoryHUD.draw(player, not narrator:isOpen())
 end
