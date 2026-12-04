@@ -271,6 +271,7 @@ local function drawVictory(battle)
         0, 250, WIDTH, "center"
     )
 
+
     love.graphics.printf(
         "Press ENTER to play again",
         0, 350, WIDTH, "center"
