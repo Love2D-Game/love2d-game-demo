@@ -12,11 +12,12 @@ local Player = require('systems.player')
 local Collision = require('systems.collision')
 local Map = require('systems.map')
 local Inventory = require("systems.inventory")
-
-local collectedPickups = {}
 local Interactions = require('systems.interactions')
 local UI = require('systems.ui_style')
 local LibraryChase = require('systems.library_chase')
+
+local collectedPickups = {}
+local interactionMessageTimer
 
 function love.load()
     camera = require 'libraries/camera'
@@ -40,6 +41,7 @@ function love.load()
     print("Interactables loaded:", #interactables)
 
     interactionMessage = nil
+    interactionMessageTimer = nil
 
     cam = camera()
 
@@ -152,6 +154,8 @@ function findNearestNPC()
 end
 
 function interactWithObject(object)
+    interactionMessageTimer = nil
+
     -- collect magical stone at end of library
     if object.name == "MagicalStone"
         and isLibraryMap(currentMapPath) then
@@ -202,13 +206,6 @@ function interactWithObject(object)
         return
     end
 
-    -- otherwise, let map.lua handle the interaction
-    local result = Map.interact(
-        object,
-        player,
-        villageMapPath
-    )
-
     local properties = object.properties or {}
     local itemId = properties.itemId
 
@@ -229,9 +226,16 @@ function interactWithObject(object)
             end
         end
 
-    interactionMessageTimer = 3
-    return
-end
+        interactionMessageTimer = 3
+        return
+    end
+
+    -- otherwise, let map.lua handle the interaction
+    local result = Map.interact(
+        object,
+        player,
+        villageMapPath
+    )
 
     -- if object sends us to another map
     if result.map then
@@ -306,10 +310,23 @@ function love.update(dt)
         return
     end
 
+    if player.hp <= 0 then
+        gameOverActive = true
+        return
+    end
+
+    if interactionMessageTimer then
+        interactionMessageTimer = interactionMessageTimer - dt
+        if interactionMessageTimer <= 0 then
+            interactionMessage = nil
+            interactionMessageTimer = nil
+        end
+    end
+
     local dialogOpen = narrator:isOpen()
     local messageOpen = interactionMessage ~= nil
 
-    if not dialogOpen and not messageOpen then
+    if not dialogOpen and not messageOpen and not InventoryHUD.isOpen then
         Player.update(player, dt, function(x, y)
             return Collision.isBlocked(
                 gameMap,
@@ -324,7 +341,8 @@ function love.update(dt)
     -- library ambush and chase
     if isLibraryMap(currentMapPath)
         and not dialogOpen
-        and not messageOpen then
+        and not messageOpen
+        and not InventoryHUD.isOpen then
 
         local caught = LibraryChase.update(
             dt,
@@ -391,7 +409,7 @@ function love.update(dt)
 
     if currentMapPath == villageMapPath then myNPC:update(dt) end
 
-    if dialogOpen or messageOpen then
+    if dialogOpen or messageOpen or InventoryHUD.isOpen then
         nearbyNPC = nil
         nearbyObject = nil
     else
@@ -478,23 +496,8 @@ function love.keypressed(key)
         return
     end
 
-    -- opens inventory HUD if not already open and narrator is not open
-    if key == "i" and not narrator:isOpen() then
+    if key == "i" and not narrator:isOpen() and not interactionMessage then
         InventoryHUD.open(player)
-        return
-    end
-
-    -- this is temporary death trigger
-    if key == "1" and not introActive and not gameOverActive then
-        gameOverActive = true
-        return
-    end
-
-    if key == "2" then
-        player.hp = math.max(0, player.hp - 10)
-        return
-    elseif key == "3" then
-        player.qi = math.max(0, player.qi - 10)
         return
     end
 
@@ -506,6 +509,7 @@ function love.keypressed(key)
     if interactionMessage then
         if key == "space" or key == "return" then
             interactionMessage = nil
+            interactionMessageTimer = nil
         end
         return
     end
@@ -712,8 +716,9 @@ function love.draw()
 
     cam:detach()
 
-    -- draw scores, health
-    love.graphics.print("x = " .. math.floor(player.x) .. " y = " .. math.floor(player.y), 10, 10)
+    local coordinates = "x = " .. math.floor(player.x) .. " y = " .. math.floor(player.y)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf(coordinates, 10, 10, love.graphics.getWidth() - 20, "right")
     UI.drawMessage(interactionMessage)
 
     drawStatBar("HP", player.hp, player.maxHp, 10, 10, {0.72, 0.18, 0.24})
