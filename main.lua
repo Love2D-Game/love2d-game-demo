@@ -12,12 +12,14 @@ local Player = require('systems.player')
 local Collision = require('systems.collision')
 local Map = require('systems.map')
 local Inventory = require("systems.inventory")
+local Items = require("data.items")
 local Interactions = require('systems.interactions')
 local UI = require('systems.ui_style')
 local LibraryChase = require('systems.library_chase')
 
 local collectedPickups = {}
 local interactionMessageTimer
+local pickupConfirmation
 
 function love.load()
     camera = require 'libraries/camera'
@@ -42,6 +44,7 @@ function love.load()
 
     interactionMessage = nil
     interactionMessageTimer = nil
+    pickupConfirmation = nil
 
     cam = camera()
 
@@ -155,6 +158,7 @@ end
 
 function interactWithObject(object)
     interactionMessageTimer = nil
+    pickupConfirmation = nil
 
     -- collect magical stone at end of library
     if object.name == "MagicalStone"
@@ -220,7 +224,13 @@ function interactWithObject(object)
 
             if added then
                 collectedPickups[pickupKey] = true
-                interactionMessage = ("Picked up %s ×%d."):format(object.name, quantity)
+                local confirmation = ("Picked up %s ×%d."):format(Items[itemId].name, quantity)
+                if properties.dialogue and properties.dialogue ~= "" then
+                    interactionMessage = properties.dialogue
+                    pickupConfirmation = confirmation
+                    return
+                end
+                interactionMessage = confirmation
             else
                 interactionMessage = message
             end
@@ -505,10 +515,11 @@ function love.keypressed(key)
         love.event.quit()
     end
 
-    -- close village interaction messages with space/enter
+    -- advance or close interaction messages with space/enter
     if interactionMessage then
         if key == "space" or key == "return" then
-            interactionMessage = nil
+            interactionMessage = pickupConfirmation
+            pickupConfirmation = nil
             interactionMessageTimer = nil
         end
         return

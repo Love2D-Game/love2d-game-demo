@@ -1998,8 +1998,10 @@ return {
           opacity = 1,
           visible = true,
           properties = {
-            ["message"] = "... Are you seeking death? You dare enter the humble home of the village chief? Uninvited? Wow, what kind of person are you?",
-            ["prompt"] = "E: Enter the house."
+            ["dialogue"] = "... Are you seeking death? You dare enter the humble home of the village chief? Uninvited? Wow, what kind of person are you?\n\nYou notice something shimmer in the light near the door.",
+            ["itemId"] = "sect_key",
+            ["prompt"] = "E: Enter the house.",
+            ["quantity"] = 1
           }
         },
         {
@@ -2033,6 +2035,7 @@ return {
           visible = true,
           properties = {
             ["destination"] = "sect_temple/temple",
+            ["key"] = "sect_key",
             ["prompt"] = "E: Enter Sect Temple",
             ["spawnX"] = 696,
             ["spawnY"] = 1170

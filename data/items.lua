@@ -18,8 +18,11 @@ local Items = {
             amount = 20,
         },
     },
-
-    
+    sect_key = {
+        name = "Sect Key",
+        description = "A key that lets you into the sect temple.",
+        type = "key",
+    },
 }
 
 return Items
