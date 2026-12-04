@@ -28,7 +28,7 @@ function Data.newEnemies()
             maxHP = 150,
             hp = 150,
 
-            attack = 40,
+            attack = 30,
             defense = 30,
             magic = 40,
             speed = 15,

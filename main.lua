@@ -379,13 +379,10 @@ function love.update(dt)
                 )
             end
         )
-
-        if caught then
-            -- stop library chase
-            LibraryChase.stop()
-
-            -- explain how the player died
-            deathMessage = [[
+--i didnt want to completly get rid of the death message so I made it a comment incase we wanted to
+--use it agian cuese its a good death screen
+--[[
+            deathMessage = 
         You sprint between the bookshelves, desperately trying to escape the familiar villager.
         As you flail around in panic, the footsteps behind you grow louder.
 
@@ -399,12 +396,14 @@ function love.update(dt)
         Cause of Death: Caught by the village chief, who turned out to be the all-powerful sect leader. Actual death was due to a cow and their family. Wow mian. Didn't know someone can fail like that. 😲
 
         Author's Note: So... just a hint... try to survive the library chase and get... a special stone. AHEM.
-            ]]
+ ]]
 
-            -- Show the dark red death story first
-            deathStoryActive = true
-            gameOverActive = false
-
+        if caught then
+            -- stop library chase
+            LibraryChase.stop()
+            battleSession = Battle.new(player)
+            BattleScreen.start()
+            battleActive = true
             -- Clear any active interactions
             narrator:close()
             interactionMessage = nil
