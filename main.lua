@@ -44,7 +44,7 @@ function love.load()
     UI.init()
 
     -- initialize battle screen
-    BattleScreen.init()
+    BattleScreen.init(anim8)
 
     -- no battle running at the start
     battleActive = false
@@ -247,6 +247,9 @@ function love.update(dt)
     end
 
     if battleActive then
+        if battleSession.state == "battle" then
+            BattleScreen.update(dt)
+        end
         return
     end
 
@@ -482,6 +485,7 @@ function love.keypressed(key)
     -- TEMPORARY: Press B to test the battle system
     if key == "b" and not narrator:isOpen() then
         battleSession = Battle.new()
+        BattleScreen.start()
         battleActive = true
         return
     end

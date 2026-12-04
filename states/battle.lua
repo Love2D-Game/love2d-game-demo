@@ -1,4 +1,3 @@
-```lua
 -- states/battle.lua
 -- Draw the JRPG battle screen
 
@@ -10,16 +9,43 @@ local HEIGHT = 700
 
 local font
 local smallFont
+local heroIdle
+local enemyIdle
 
--- Enemy image
-local enemyImage
+local function loadIdle(anim8, path, size)
+    local image = love.graphics.newImage(path)
+    image:setFilter("nearest", "nearest")
+    local width, height = image:getDimensions()
+    local frameWidth = width / 4
+    local grid = anim8.newGrid(frameWidth, height, width, height)
+    local scale = size / height
+    return {
+        image = image,
+        animation = anim8.newAnimation(grid("1-4", 1), {0.2, 0.16, 0.2, 0.16}),
+        scale = scale,
+        offsetX = (size - frameWidth * scale) / 2,
+    }
+end
 
-function BattleScreen.init()
+function BattleScreen.init(anim8)
     font = love.graphics.newFont(24)
     smallFont = love.graphics.newFont(18)
+    heroIdle = loadIdle(anim8, "sprites/hero-battle-idle(AI).png", 180)
+    enemyIdle = loadIdle(anim8, "sprites/grunt(AI).png", 100)
+end
 
-    -- Load enemy PNG
-    enemyImage = love.graphics.newImage("assets/sect-leader.png")
+function BattleScreen.start()
+    heroIdle.animation:gotoFrame(1)
+    enemyIdle.animation:gotoFrame(1)
+end
+
+function BattleScreen.update(dt)
+    heroIdle.animation:update(dt)
+    enemyIdle.animation:update(dt)
+end
+
+local function drawIdle(idle, x, y)
+    idle.animation:draw(idle.image, x + idle.offsetX, y, 0, idle.scale)
 end
 
 local function drawHPBar(x, y, w, h, value, maximum)
@@ -41,13 +67,8 @@ local function drawHPBar(x, y, w, h, value, maximum)
 end
 
 local function drawPlayer(player)
-    -- Placeholder hero image
-    love.graphics.setColor(0.2, 0.4, 1)
-    love.graphics.rectangle(
-        "fill", 100, 180, 180, 180
-    )
-
     love.graphics.setColor(1, 1, 1)
+    drawIdle(heroIdle, 100, 180)
     love.graphics.setFont(font)
 
     love.graphics.printf(
@@ -110,18 +131,8 @@ local function drawEnemies(battle)
                 )
             end
 
-            -- Draw enemy PNG
             love.graphics.setColor(1, 1, 1)
-
-            love.graphics.draw(
-                enemyImage,
-                pos.x,
-                pos.y,
-                0,
-                100 / enemyImage:getWidth(),
-                100 / enemyImage:getHeight()
-            )
-
+            drawIdle(enemyIdle, pos.x, pos.y)
             love.graphics.setFont(smallFont)
 
             love.graphics.printf(
@@ -313,4 +324,3 @@ function BattleScreen.draw(battle)
 end
 
 return BattleScreen
-```
