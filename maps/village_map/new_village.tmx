@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="45" height="45" tilewidth="32" tileheight="32" infinite="0" nextlayerid="9" nextobjectid="165">
  <editorsettings>
-  <export target="village.lua" format="lua"/>
+  <export target="new_village.lua" format="lua"/>
  </editorsettings>
  <tileset firstgid="1" name="tiles" tilewidth="32" tileheight="32" tilecount="1536" columns="48">
   <image source="village_tiles.png" width="1536" height="1024"/>

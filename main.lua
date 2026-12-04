@@ -14,6 +14,9 @@ local Map = require('systems.map')
 local Inventory = require("systems.inventory")
 
 local collectedPickups = {}
+local Interactions = require('systems.interactions')
+local UI = require('systems.ui_style')
+local LibraryChase = require('systems.library_chase')
 
 function love.load()
     camera = require 'libraries/camera'
@@ -33,23 +36,40 @@ function love.load()
         villageMapPath
     )
 
+    -- test if village interactables are loaded
+    print("Interactables loaded:", #interactables)
+
     interactionMessage = nil
-    interactionMessageTimer = 0
 
     cam = camera()
 
     love.graphics.setDefaultFilter("nearest", "nearest")
 
+    UI.init()
+
     -- create player and load animations
     player = Player.load(anim8)
 
-    myNPC = NPC.new('sprites/villager.png', 856, 332, 80, 0, 19, 32, 3)
+    myNPC = NPC.new('sprites/villager.png', 844, 368, 80, 0, 19, 32, 3)
 
     -- narrator init
     narrator:init()
 
     -- create villager character
     characterVillager = narrator:newCharacter("Villager", "sprites/villager-avatar.png")
+
+    -- listen for villager's dialogue choices
+    narrator.onChoiceSelected = function(choiceText, scriptName)
+        if scriptName == "VillageIntro"
+            and choiceText:find(
+                "Explore the village surroundings",
+                1,
+                true
+            ) then
+
+            deathRequested = true
+        end
+    end
 
     -- connect the villager to your Ink story
     narrator:bindNPC(myNPC, characterVillager, "VillageIntro")
@@ -64,6 +84,10 @@ function love.load()
     menuActive = true
     introActive = true
     gameOverActive = false
+    -- deals with the first wooden sword death by wandering village carelessly
+    deathRequested = false
+    deathMessage = nil
+    deathStoryActive = false
 
     -- fonts for the opening cutscene
     introTitleFont = love.graphics.newFont(24)
@@ -75,7 +99,42 @@ function love.load()
     GameOver.init(introTitleFont, introPromptFont)
     Intro.init(introTitleFont, introBodyFont, introPromptFont)
     InventoryHUD.init(introTitleFont, introBodyFont)
+
+    -- library and cultivation progression
+    hasMagicalStone = false
+    timeTravelled = false
+    ascendedActive = false
+
+    LibraryChase.stop()
 end
+
+-- recognize library by its map file path (chatgpt helped with this)
+local function isLibraryMap(path)
+    return path
+        and path:lower():find("library", 1, true) ~= nil
+end
+
+-- return to village map after library chase if player got stone
+local function returnToVillage(message)
+    LibraryChase.stop()
+
+    gameMap, interactables = Map.load(
+        villageMapPath,
+        villageMapPath
+    )
+
+    currentMapPath = villageMapPath
+
+    -- current starting position from Player.load()
+    player.x = 720
+    player.y = 1200
+
+    nearbyNPC = nil
+    nearbyObject = nil
+
+    interactionMessage = message
+end
+
 
 function findNearestNPC()
     if currentMapPath ~= villageMapPath then return nil end
@@ -93,6 +152,57 @@ function findNearestNPC()
 end
 
 function interactWithObject(object)
+    -- collect magical stone at end of library
+    if object.name == "MagicalStone"
+        and isLibraryMap(currentMapPath) then
+
+        hasMagicalStone = true
+        timeTravelled = true
+
+        -- change text later, for now it's this text
+        returnToVillage(
+            "The magical stone begins to glow. "
+            .. "Time twists around you, and the library "
+            .. "disappears. You awaken in the village "
+            .. "once more, carrying the power to change "
+            .. "your fate. The spiritual qi pool is "
+            .. "finally within your reach."
+        )
+
+        return
+    end
+
+    -- spiritual qi pool progression (can now use it after taking stone)
+    if object.name == "QiPool"
+        and currentMapPath == villageMapPath then
+
+        if hasMagicalStone and timeTravelled then
+            ascendedActive = true
+            interactionMessage = nil
+            nearbyObject = nil
+        else
+            interactionMessage =
+                "The spiritual qi pool glows with "
+                .. "immense power, but an invisible "
+                .. "barrier prevents you from entering. "
+                .. "You sense that a mysterious artifact "
+                .. "is needed to unlock its power."
+                .. "\n\nPerhaps you should head south "
+                .. "and explore beyond the village."
+        end
+
+        return
+    end
+
+    -- check for special interactions first
+    local specialMessage = Interactions.handle(object)
+
+    if specialMessage then
+        interactionMessage = specialMessage
+        return
+    end
+
+    -- otherwise, let map.lua handle the interaction
     local result = Map.interact(
         object,
         player,
@@ -135,12 +245,18 @@ end
         nearbyObject = nil
         interactionMessage = nil
 
+        -- start library ambush upon entering!
+        if isLibraryMap(currentMapPath) then
+            LibraryChase.start(gameMap)
+        else
+            LibraryChase.stop()
+        end
+
         return
     end
 
     -- otherwise display the object's message
     interactionMessage = result.message
-    interactionMessageTimer = 3
 end
 
 function love.update(dt)
@@ -150,22 +266,50 @@ function love.update(dt)
     end
 
     -- don't update gameplay during the opening cutscene
-    if introActive or gameOverActive then
+    if introActive or gameOverActive or deathStoryActive then
         return
     end
 
-    if player.hp <= 0 then
+    -- pause for ending success
+    if ascendedActive then
+        return
+    end
+
+    -- handle death caused by villager's dialogue choice
+    if deathRequested then
+        deathRequested = false
+
+        -- explain why this death happened
+        deathMessage = [[
+    It was nighttime. You slipped on wet mud from the recent rain and fell headfirst onto a sharp, up-standing wooden training sword someone carelessly left outside.
+
+    ENDING 1: THE WORLD'S MOST PATHETIC DEATH
+
+    The ascended immortals in heaven witnessed everything and laughed for a full hour at your misfortune.
+
+    Your glorious cultivation journey ended before it even began.
+
+    AUTHOR'S NOTE:
+    The moral of the story is that surviving a cultivation world is very, very difficult.
+        ]]
+
+        -- show death story first and not game over
+        deathStoryActive = true
         gameOverActive = true
+
+        narrator:close()
+
+        nearbyNPC = nil
+        nearbyObject = nil
+        interactionMessage = nil
+
         return
     end
 
     local dialogOpen = narrator:isOpen()
-    interactionMessageTimer = math.max(0, interactionMessageTimer - dt)
-    if interactionMessageTimer == 0 then
-        interactionMessage = nil
-    end
+    local messageOpen = interactionMessage ~= nil
 
-    if not dialogOpen and not InventoryHUD.isOpen then
+    if not dialogOpen and not messageOpen then
         Player.update(player, dt, function(x, y)
             return Collision.isBlocked(
                 gameMap,
@@ -177,7 +321,62 @@ function love.update(dt)
         end)
     end
 
-    -- Player coordinates mark the sprite's top-left; follow its visual center.
+    -- library ambush and chase
+    if isLibraryMap(currentMapPath)
+        and not dialogOpen
+        and not messageOpen then
+
+        local caught = LibraryChase.update(
+            dt,
+            player,
+            function(x, y)
+                return Collision.isBlocked(
+                    gameMap,
+                    currentMapPath,
+                    villageMapPath,
+                    x,
+                    y
+                )
+            end
+        )
+
+        if caught then
+            -- stop library chase
+            LibraryChase.stop()
+
+            -- explain how the player died
+            deathMessage = [[
+        You sprint between the bookshelves, desperately trying to escape the familiar villager.
+        As you flail around in panic, the footsteps behind you grow louder.
+
+        Before you can reach the exit, the villager catches you by the collar.
+        "Nyehehe... you really thought you could escape me?"
+
+        With one terrifying drop kick, your body flew towards the ceiling, breaking it cleanly.
+        The force of the kick was so strong that you kept traveling up in the air.
+        When you landed on grass, a cow was startled and led their herd to trample over you.
+
+        Cause of Death: Caught by the village chief, who turned out to be the all-powerful sect leader. Actual death was due to a cow and their family. Wow mian. Didn't know someone can fail like that. 😲
+
+        Author's Note: So... just a hint... try to survive the library chase and get... a special stone. AHEM.
+            ]]
+
+            -- Show the dark red death story first
+            deathStoryActive = true
+            gameOverActive = false
+
+            -- Clear any active interactions
+            narrator:close()
+            interactionMessage = nil
+            nearbyNPC = nil
+            nearbyObject = nil
+
+            return
+        end
+
+    end
+
+    -- player coordinates mark the sprite's top-left; follow its visual center.
     local frameWidth, frameHeight = player.anim:getDimensions()
     cam:lookAt(player.x + frameWidth * 2.5 / 2, player.y + frameHeight * 2.5 / 2)
 
@@ -192,19 +391,27 @@ function love.update(dt)
 
     if currentMapPath == villageMapPath then myNPC:update(dt) end
 
-    if dialogOpen or InventoryHUD.isOpen then
+    if dialogOpen or messageOpen then
         nearbyNPC = nil
         nearbyObject = nil
     else
         nearbyNPC = findNearestNPC()
-        nearbyObject = not nearbyNPC and Interactables.nearest(interactables, player.x, player.y) or nil
+        nearbyObject = not nearbyNPC and Interactables.nearest(
+            interactables,
+            player.x,
+            player.y
+        ) or nil
     end
     narrator:update(dt)
 end
 
 function drawInteractionPrompt(npc)
-    love.graphics.setColor(1,1,1)
-    love.graphics.print("Press E", npc.x - 25, npc.y - 25)
+    UI.drawPrompt("E: Talk", {
+        x = npc.x - 20,
+        y = npc.y,
+        width = 40,
+        height = 0
+    })
 end
 
 function love.keypressed(key)
@@ -230,6 +437,24 @@ function love.keypressed(key)
         end
 
         return
+    end
+
+    -- immortality ending controls (winning)
+    if ascendedActive then
+        if key == "space" or key == "return" then
+            love.load()
+            introActive = false
+        end
+
+        return
+    end
+
+    -- death story controls
+    if deathStoryActive then
+        if key == "space" or key == "return" then
+            deathStoryActive = false
+            gameOverActive = true
+        end
     end
 
     if gameOverActive then
@@ -275,6 +500,14 @@ function love.keypressed(key)
 
     if key == "escape" then
         love.event.quit()
+    end
+
+    -- close village interaction messages with space/enter
+    if interactionMessage then
+        if key == "space" or key == "return" then
+            interactionMessage = nil
+        end
+        return
     end
 
     if narrator:isOpen() then
@@ -332,9 +565,111 @@ function love.draw()
         return
     end
 
+    -- show death explanation before Game Over
+    if deathStoryActive then
+        local w, h = love.graphics.getDimensions()
+
+        love.graphics.clear(0.15, 0.02, 0.04)
+        love.graphics.setColor(1, 1, 1)
+
+        -- title
+        love.graphics.setFont(introTitleFont)
+        love.graphics.printf(
+            "YOUR CULTIVATION JOURNEY ENDS",
+            30,
+            h * 0.15,
+            w - 60,
+            "center"
+        )
+
+        -- death story
+        love.graphics.setFont(introBodyFont)
+
+        local message = deathMessage or "You died."
+
+        message = message:gsub("\n[ \t]+", "\n")
+        message = message:gsub("^%s+", "")
+        message = message:gsub("%s+$", "")
+
+        love.graphics.printf(
+            message,
+            50,
+            h * 0.28,
+            w - 100,
+            "left"
+        )
+
+        -- continue instructions
+        love.graphics.setFont(introPromptFont)
+        love.graphics.printf(
+            "Press SPACE or ENTER to continue",
+            0,
+            h - 60,
+            w,
+            "center"
+        )
+
+        return
+    end
+
     -- draw game over
     if gameOverActive then
         GameOver.draw()
+        return
+    end
+
+    -- immortality good ending
+    if ascendedActive then
+        local w, h = love.graphics.getDimensions()
+
+        -- drawing done by chatgpt code
+        love.graphics.clear(0.06, 0.10, 0.16)
+
+        love.graphics.setColor(0.95, 0.83, 0.55)
+        love.graphics.setFont(introTitleFont)
+
+        love.graphics.printf(
+            "ASCENSION",
+            30,
+            h * 0.18,
+            w - 60,
+            "center"
+        )
+
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.setFont(introBodyFont)
+
+        local endingText =
+            "The magical stone dissolves into the "
+            .. "spiritual qi pool.\n\n"
+            .. "An overwhelming surge of spiritual "
+            .. "energy flows through your body. "
+            .. "The heavens tremble as your mortal "
+            .. "limitations fall away.\n\n"
+            .. "After countless hardships, you have "
+            .. "finally achieved immortality."
+
+        love.graphics.printf(
+            endingText,
+            55,
+            h * 0.35,
+            w - 110,
+            "center"
+        )
+
+        love.graphics.setColor(0.95, 0.83, 0.55)
+        love.graphics.setFont(introPromptFont)
+
+        love.graphics.printf(
+            "Press SPACE or ENTER to return to menu",
+            0,
+            h - 65,
+            w,
+            "center"
+        )
+
+        love.graphics.setColor(1, 1, 1)
+
         return
     end
 
@@ -353,6 +688,12 @@ function love.draw()
         end
 
         drawTiles(gameMap.layers)
+
+        -- draw hostile villager while in library
+        if isLibraryMap(currentMapPath) then
+            LibraryChase.draw()
+        end
+
         Player.draw(player)
         
         if currentMapPath == villageMapPath then
@@ -362,23 +703,18 @@ function love.draw()
         if nearbyNPC then
             drawInteractionPrompt(nearbyNPC)
         elseif nearbyObject then
-            love.graphics.setColor(1, 1, 1)
-            love.graphics.print((nearbyObject.properties or {}).prompt or ("E: " .. nearbyObject.name),
-                nearbyObject.x, nearbyObject.y - 25)
+            local promptText =
+                (nearbyObject.properties or {}).prompt
+                or ("E: " .. nearbyObject.name)
+
+            UI.drawPrompt(promptText, nearbyObject)
         end
 
     cam:detach()
 
-    local coordinates = "x = " .. math.floor(player.x) .. " y = " .. math.floor(player.y)
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.printf(coordinates, 10, 10, love.graphics.getWidth() - 20, "right")
-    if interactionMessage then
-        local width = love.graphics.getWidth()
-        love.graphics.setColor(0, 0, 0, 0.85)
-        love.graphics.rectangle("fill", 5, 30, width - 10, 105)
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.printf(interactionMessage, 15, 40, width - 30)
-    end
+    -- draw scores, health
+    love.graphics.print("x = " .. math.floor(player.x) .. " y = " .. math.floor(player.y), 10, 10)
+    UI.drawMessage(interactionMessage)
 
     drawStatBar("HP", player.hp, player.maxHp, 10, 10, {0.72, 0.18, 0.24})
     drawStatBar("Qi", player.qi, player.maxQi, 160, 10, {0.18, 0.45, 0.72})
