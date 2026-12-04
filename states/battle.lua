@@ -9,16 +9,43 @@ local HEIGHT = 700
 
 local font
 local smallFont
+local heroIdle
+local enemyIdle
 
-local enemyImage
-local playerImage
+local function loadIdle(anim8, path, size)
+    local image = love.graphics.newImage(path)
+    image:setFilter("nearest", "nearest")
+    local width, height = image:getDimensions()
+    local frameWidth = width / 4
+    local grid = anim8.newGrid(frameWidth, height, width, height)
+    local scale = size / height
+    return {
+        image = image,
+        animation = anim8.newAnimation(grid("1-4", 1), {0.2, 0.16, 0.2, 0.16}),
+        scale = scale,
+        offsetX = (size - frameWidth * scale) / 2,
+    }
+end
 
-function BattleScreen.init()
+function BattleScreen.init(anim8)
     font = love.graphics.newFont(24)
     smallFont = love.graphics.newFont(18)
+    heroIdle = loadIdle(anim8, "sprites/hero-battle-idle(AI).png", 180)
+    enemyIdle = loadIdle(anim8, "sprites/grunt(AI).png", 100)
+end
 
-    enemyImage = love.graphics.newImage("sprites/sect-leader.png")
-    playerImage = love.graphics.newImage("sprites/main-character-battle.png")
+function BattleScreen.start()
+    heroIdle.animation:gotoFrame(1)
+    enemyIdle.animation:gotoFrame(1)
+end
+
+function BattleScreen.update(dt)
+    heroIdle.animation:update(dt)
+    enemyIdle.animation:update(dt)
+end
+
+local function drawIdle(idle, x, y)
+    idle.animation:draw(idle.image, x + idle.offsetX, y, 0, idle.scale)
 end
 
 local function drawHPBar(x, y, w, h, value, maximum)
@@ -39,14 +66,10 @@ local function drawHPBar(x, y, w, h, value, maximum)
     love.graphics.setColor(1, 1, 1)
 end
 
-local function drawPlayer(player)
--- Change these numbers to resize the player
-local playerWidth = 125
-local playerHeight = 200
-
--- Player center position
-local playerX = 190
-local playerY = 270
+local function drawPlayer(player, vitals)
+    love.graphics.setColor(1, 1, 1)
+    drawIdle(heroIdle, 100, 180)
+    love.graphics.setFont(font)
 
 -- Calculate image scaling
 local scaleX = playerWidth / playerImage:getWidth()
@@ -69,55 +92,27 @@ love.graphics.draw(
 -- Player name
 love.graphics.setFont(font)
 
-love.graphics.printf(
-    player.name,
-    playerX - 90,
-    playerY + playerHeight / 2 + 10,
-    180,
-    "center"
-)
+    drawHPBar(
+        140, 440, 180, 20,
+        vitals.hp, vitals.maxHp
+    )
 
-love.graphics.setFont(smallFont)
+    love.graphics.print(
+        vitals.hp .. " / " .. vitals.maxHp,
+        140, 465
+    )
 
-love.graphics.print(
-    "Lv. " .. player.level,
-    100,
-    410
-)
+    love.graphics.print("Qi", 100, 500)
 
-love.graphics.print("HP", 100, 440)
+    drawHPBar(
+        140, 500, 180, 20,
+        vitals.qi, vitals.maxQi
+    )
 
-drawHPBar(
-    140,
-    440,
-    180,
-    20,
-    player.hp,
-    player.maxHP
-)
-
-love.graphics.print(
-    player.hp .. " / " .. player.maxHP,
-    140,
-    465
-)
-
-love.graphics.print("MP", 100, 500)
-
-drawHPBar(
-    140,
-    500,
-    180,
-    20,
-    player.mp,
-    player.maxMP
-)
-
-love.graphics.print(
-    player.mp .. " / " .. player.maxMP,
-    140,
-    525
-)
+    love.graphics.print(
+        vitals.qi .. " / " .. vitals.maxQi,
+        140, 525
+    )
 end
 
 local function drawEnemies(battle)
@@ -151,21 +146,8 @@ local function drawEnemies(battle)
                 )
             end
 
-            -- Draw enemy centered on pos.x / pos.y
             love.graphics.setColor(1, 1, 1)
-
-            love.graphics.draw(
-                enemyImage,
-                pos.x,
-                pos.y,
-                0,
-                scaleX,
-                scaleY,
-                enemyImage:getWidth() / 2,
-                enemyImage:getHeight() / 2
-            )
-
-            -- Enemy name
+            drawIdle(enemyIdle, pos.x, pos.y)
             love.graphics.setFont(smallFont)
 
             love.graphics.printf(
@@ -231,7 +213,7 @@ local function drawMenu(battle)
             end
 
             local label = skill.name
-                .. "  MP: " .. skill.cost
+                .. "  Qi: " .. skill.cost
 
             if selected then
                 label = "> " .. label
@@ -315,9 +297,8 @@ local function drawDefeat()
         "Press ENTER to retry",
         0, 300, WIDTH, "center"
     )
-
     love.graphics.printf(
-        "Press ESC to return to exploration",
+        "Press ESC to continue to Game Over",
         0, 340, WIDTH, "center"
     )
 end
@@ -345,7 +326,7 @@ function BattleScreen.draw(battle)
     love.graphics.scale(scale)
 
     if battle.state == "battle" then
-        drawPlayer(battle.player)
+        drawPlayer(battle.player, battle.vitals)
         drawEnemies(battle)
         drawMenu(battle)
         drawBattleLog(battle)

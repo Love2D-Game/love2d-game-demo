@@ -39,8 +39,8 @@ local function magicDamage(attacker, defender, power)
 end
 
 -- Defending reduces incoming damage by half
-local function applyDamage(target, amount)
-    if target.defending then
+local function applyDamage(target, amount, defending)
+    if defending then
         amount = math.max(1, math.floor(amount * 0.5))
     end
 
@@ -71,6 +71,7 @@ end
 
 local function gainEXP(battle, amount)
     local player = battle.player
+    local vitals = battle.vitals
 
     player.exp = player.exp + amount
     addLog(battle, "You gained " .. amount .. " EXP!")
@@ -80,15 +81,15 @@ local function gainEXP(battle, amount)
         player.level = player.level + 1
         player.expNext = math.floor(player.expNext * 1.25)
 
-        player.maxHP = player.maxHP + 20
-        player.maxMP = player.maxMP + 5
+        vitals.maxHp = vitals.maxHp + 20
+        vitals.maxQi = vitals.maxQi + 5
         player.attack = player.attack + 4
         player.defense = player.defense + 2
         player.magic = player.magic + 3
         player.speed = player.speed + 1
 
-        player.hp = player.maxHP
-        player.mp = player.maxMP
+        vitals.hp = vitals.maxHp
+        vitals.qi = vitals.maxQi
 
         addLog(
             battle,
@@ -140,7 +141,7 @@ local function playerAttack(battle)
         addLog(battle, "CRITICAL HIT!")
     end
 
-    damage = applyDamage(enemy, damage)
+    damage = applyDamage(enemy, damage, enemy.defending)
 
     addLog(
         battle,
@@ -156,28 +157,29 @@ end
 local function useSkill(battle)
     local skill = battle.skills[battle.selectedSkill]
     local player = battle.player
+    local vitals = battle.vitals
 
-    if player.mp < skill.cost then
-        addLog(battle, "Not enough MP!")
+    if vitals.qi < skill.cost then
+        addLog(battle, "Not enough Qi!")
         return false
     end
 
     -- Healing does not require an enemy target
     if skill.name == "Heal" then
-        player.mp = player.mp - skill.cost
+        vitals.qi = vitals.qi - skill.cost
 
         local amount = randomDamage(
             skill.power + player.magic
         )
 
-        local previousHP = player.hp
+        local previousHP = vitals.hp
 
-        player.hp = math.min(
-            player.hp + amount,
-            player.maxHP
+        vitals.hp = math.min(
+            vitals.hp + amount,
+            vitals.maxHp
         )
 
-        local healed = player.hp - previousHP
+        local healed = vitals.hp - previousHP
 
         addLog(
             battle,
@@ -190,7 +192,7 @@ local function useSkill(battle)
     local enemy = selectedTarget(battle)
     if not enemy then return false end
 
-    player.mp = player.mp - skill.cost
+    vitals.qi = vitals.qi - skill.cost
 
     local damage = magicDamage(
         player,
@@ -198,7 +200,7 @@ local function useSkill(battle)
         skill.power
     )
 
-    damage = applyDamage(enemy, damage)
+    damage = applyDamage(enemy, damage, enemy.defending)
 
     addLog(
         battle,
@@ -242,7 +244,7 @@ local function enemyTurn(battle, enemy)
         battle.player
     )
 
-    damage = applyDamage(battle.player, damage)
+    damage = applyDamage(battle.vitals, damage, battle.player.defending)
 
     addLog(
         battle,
@@ -250,7 +252,7 @@ local function enemyTurn(battle, enemy)
             .. damage .. " damage!"
     )
 
-    if battle.player.hp <= 0 then
+    if battle.vitals.hp <= 0 then
         defeat(battle)
     end
 end
@@ -320,9 +322,12 @@ local function performAction(battle)
 end
 
 -- Start a brand-new battle
-function Battle.new()
+function Battle.new(player)
     local battle = {
         player = Data.newPlayer(),
+        vitals = player,
+        attemptHp = player.hp,
+        attemptQi = player.qi,
         enemies = Data.newEnemies(),
         skills = Data.skills,
         menuOptions = Data.menuOptions,
@@ -343,8 +348,14 @@ end
 
 -- Replay the encounter, keeping earned levels
 function Battle.restart(battle)
-    battle.player.hp = battle.player.maxHP
-    battle.player.mp = battle.player.maxMP
+    local vitals = battle.vitals
+    if battle.state == "defeat" then
+        vitals.hp = battle.attemptHp
+        vitals.qi = battle.attemptQi
+    end
+    battle.attemptHp = vitals.hp
+    battle.attemptQi = vitals.qi
+
     battle.player.exp = 0
     battle.player.defending = false
 

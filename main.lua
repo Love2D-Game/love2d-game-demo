@@ -5,16 +5,23 @@ local villageMapPath = 'maps/village_map/new_village.lua'
 local Menu = require('states.menu')
 local GameOver = require('states.gameover')
 local Intro = require('states.intro')
+local InventoryHUD = require("states.inventory_hud")
 local BattleScreen = require('states.battle')
 
 -- load systems files
 local Player = require('systems.player')
 local Collision = require('systems.collision')
 local Map = require('systems.map')
+local Inventory = require("systems.inventory")
+local Items = require("data.items")
 local Interactions = require('systems.interactions')
 local UI = require('systems.ui_style')
 local LibraryChase = require('systems.library_chase')
 local Battle = require('systems.battle')
+
+local collectedPickups = {}
+local interactionMessageTimer
+local pickupConfirmation
 
 function love.load()
     camera = require 'libraries/camera'
@@ -22,6 +29,8 @@ function love.load()
     NPC = require 'libraries/npc'
     narrator = require 'libraries/narrator'
     Interactables = require 'libraries/interactables'
+
+    collectedPickups = {}
 
     -- start in the village map
     currentMapPath = villageMapPath
@@ -36,17 +45,15 @@ function love.load()
     print("Interactables loaded:", #interactables)
 
     interactionMessage = nil
+    interactionMessageTimer = nil
+    pickupConfirmation = nil
 
     cam = camera()
 
     love.graphics.setDefaultFilter("nearest", "nearest")
 
     UI.init()
-
-    -- initialize battle screen
-    BattleScreen.init()
-
-    -- no battle running at the start
+    BattleScreen.init(anim8)
     battleActive = false
     battleSession = nil
 
@@ -101,6 +108,7 @@ function love.load()
     Menu.init(introTitleFont, introBodyFont, introPromptFont)
     GameOver.init(introTitleFont, introPromptFont)
     Intro.init(introTitleFont, introBodyFont, introPromptFont)
+    InventoryHUD.init(introTitleFont, introBodyFont)
 
     -- library and cultivation progression
     hasMagicalStone = false
@@ -154,6 +162,9 @@ function findNearestNPC()
 end
 
 function interactWithObject(object)
+    interactionMessageTimer = nil
+    pickupConfirmation = nil
+
     -- collect magical stone at end of library
     if object.name == "MagicalStone"
         and isLibraryMap(currentMapPath) then
@@ -189,6 +200,8 @@ function interactWithObject(object)
                 .. "barrier prevents you from entering. "
                 .. "You sense that a mysterious artifact "
                 .. "is needed to unlock its power."
+                .. "\n\nPerhaps you should head south "
+                .. "and explore beyond the village."
         end
 
         return
@@ -199,6 +212,36 @@ function interactWithObject(object)
 
     if specialMessage then
         interactionMessage = specialMessage
+        return
+    end
+
+    local properties = object.properties or {}
+    local itemId = properties.itemId
+
+    if itemId then
+        local pickupKey = currentMapPath .. ":" .. object.id
+        local quantity = properties.quantity or 1
+
+        if collectedPickups[pickupKey] then
+            interactionMessage = "You already picked this up."
+        else
+            local added, message = Inventory.add(player, itemId, quantity)
+
+            if added then
+                collectedPickups[pickupKey] = true
+                local confirmation = ("Picked up %s ×%d."):format(Items[itemId].name, quantity)
+                if properties.dialogue and properties.dialogue ~= "" then
+                    interactionMessage = properties.dialogue
+                    pickupConfirmation = confirmation
+                    return
+                end
+                interactionMessage = confirmation
+            else
+                interactionMessage = message
+            end
+        end
+
+        interactionMessageTimer = 3
         return
     end
 
@@ -247,6 +290,9 @@ function love.update(dt)
     end
 
     if battleActive then
+        if battleSession.state == "battle" then
+            BattleScreen.update(dt)
+        end
         return
     end
 
@@ -286,10 +332,23 @@ function love.update(dt)
         return
     end
 
+    if player.hp <= 0 then
+        gameOverActive = true
+        return
+    end
+
+    if interactionMessageTimer then
+        interactionMessageTimer = interactionMessageTimer - dt
+        if interactionMessageTimer <= 0 then
+            interactionMessage = nil
+            interactionMessageTimer = nil
+        end
+    end
+
     local dialogOpen = narrator:isOpen()
     local messageOpen = interactionMessage ~= nil
 
-    if not dialogOpen and not messageOpen then
+    if not dialogOpen and not messageOpen and not InventoryHUD.isOpen then
         Player.update(player, dt, function(x, y)
             return Collision.isBlocked(
                 gameMap,
@@ -304,7 +363,8 @@ function love.update(dt)
     -- library ambush and chase
     if isLibraryMap(currentMapPath)
         and not dialogOpen
-        and not messageOpen then
+        and not messageOpen
+        and not InventoryHUD.isOpen then
 
         local caught = LibraryChase.update(
             dt,
@@ -371,7 +431,7 @@ function love.update(dt)
 
     if currentMapPath == villageMapPath then myNPC:update(dt) end
 
-    if dialogOpen or messageOpen then
+    if dialogOpen or messageOpen or InventoryHUD.isOpen then
         nearbyNPC = nil
         nearbyObject = nil
     else
@@ -419,18 +479,11 @@ function love.keypressed(key)
         return
     end
 
-    -- Battle controls take priority while battling
     if battleActive then
-        local action = Battle.keypressed(
-            battleSession,
-            key
-        )
-
-        if action == "exit" then
+        if Battle.keypressed(battleSession, key) == "exit" then
             battleActive = false
             battleSession = nil
         end
-
         return
     end
 
@@ -467,21 +520,35 @@ function love.keypressed(key)
         return
     end
 
+    -- route key press to inventory controls
+    if InventoryHUD.isOpen then
+        InventoryHUD.keypressed(key, player)
+        return
+    end
+
+    if key == "i" and not narrator:isOpen() and not interactionMessage then
+        InventoryHUD.open(player)
+        return
+    end
+
     if key == "escape" then
         love.event.quit()
     end
 
-    -- close village interaction messages with space/enter
+    -- advance or close interaction messages with space/enter
     if interactionMessage then
         if key == "space" or key == "return" then
-            interactionMessage = nil
+            interactionMessage = pickupConfirmation
+            pickupConfirmation = nil
+            interactionMessageTimer = nil
         end
         return
     end
 
-    -- TEMPORARY: Press B to test the battle system
+    -- Temporary shortcut for testing battle from exploration.
     if key == "b" and not narrator:isOpen() then
-        battleSession = Battle.new()
+        battleSession = Battle.new(player)
+        BattleScreen.start()
         battleActive = true
         return
     end
@@ -505,6 +572,27 @@ function love.keypressed(key)
             end
         end
     end
+end
+
+
+function drawStatBar(label, current, maximum, x, y, color)
+    local width, height = 140, 16
+    local fraction = math.max(0, math.min(1, current / maximum))
+
+    -- draw the full background
+    love.graphics.setColor(0.12, 0.12, 0.15)
+    love.graphics.rectangle("fill", x, y, width, height)
+
+    -- fill only the portion the player has left
+    love.graphics.setColor(color)
+    love.graphics.rectangle("fill", x, y, width * fraction, height)
+
+    -- center the label over the bar.
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf(
+        ("%s %d / %d"):format(label, current, maximum),
+        x, y, width, "center"
+    )
 end
 
 function love.draw()
@@ -628,7 +716,6 @@ function love.draw()
         return
     end
 
-    -- Draw the battle screen instead of the map
     if battleActive then
         BattleScreen.draw(battleSession)
         return
@@ -673,9 +760,14 @@ function love.draw()
 
     cam:detach()
 
-    -- draw scores, health
-    love.graphics.print("x = " .. math.floor(player.x) .. " y = " .. math.floor(player.y), 10, 10)
+    local coordinates = "x = " .. math.floor(player.x) .. " y = " .. math.floor(player.y)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf(coordinates, 10, 10, love.graphics.getWidth() - 20, "right")
     UI.drawMessage(interactionMessage)
 
+    drawStatBar("HP", player.hp, player.maxHp, 10, 10, {0.72, 0.18, 0.24})
+    drawStatBar("Qi", player.qi, player.maxQi, 160, 10, {0.18, 0.45, 0.72})
+
     narrator:draw()
+    InventoryHUD.draw(player, not narrator:isOpen())
 end

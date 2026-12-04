@@ -259,8 +259,12 @@
   </object>
   <object id="161" name="ChiefHouse" x="800" y="160" width="192" height="160">
    <properties>
-    <property name="message" value="... Are you seeking death? You dare enter the humble home of the village chief? Uninvited? Wow, what kind of person are you?"/>
+    <property name="dialogue">... Are you seeking death? You dare enter the humble home of the village chief? Uninvited? Wow, what kind of person are you?
+
+You notice something shimmer in the light near the door.</property>
+    <property name="itemId" value="sect_key"/>
     <property name="prompt" value="E: Enter the house."/>
+    <property name="quantity" type="int" value="1"/>
    </properties>
   </object>
   <object id="162" name="NotUrHouse1" x="1056" y="448" width="160" height="128">
@@ -272,6 +276,7 @@
   <object id="163" name="GetLost" x="704" y="1408" width="96" height="32">
    <properties>
     <property name="destination" value="sect_temple/temple"/>
+    <property name="key" value="sect_key"/>
     <property name="prompt" value="E: Enter Sect Temple"/>
     <property name="spawnX" type="int" value="696"/>
     <property name="spawnY" type="int" value="1170"/>
