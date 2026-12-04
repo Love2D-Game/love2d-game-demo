@@ -1,4 +1,4 @@
--- chasing algorithm help with chatgpt
+-- chasing
 local NPC = require('libraries.npc')
 
 local LibraryChase = {}
@@ -328,7 +328,8 @@ function LibraryChase.update(dt, player, isBlocked)
             local moveX = wx / waypointDist * movement
             local moveY = wy / waypointDist * movement
 
-            -- convert enemy center to the player-style coordinates expected by Collision.isBlocked.
+            -- Convert enemy center to the player-style
+            -- coordinates expected by Collision.isBlocked.
             local function enemyBlocked(x, y)
                 return isBlocked(
                     x - 24,
@@ -336,7 +337,8 @@ function LibraryChase.update(dt, player, isBlocked)
                 )
             end
 
-            -- separate X and Y checks so the enemy can slide along walls
+            -- Separate X and Y checks so the enemy
+            -- can slide along walls.
             if not enemyBlocked(enemy.x + moveX, enemy.y) then
                 enemy.x = enemy.x + moveX
             end
@@ -345,7 +347,7 @@ function LibraryChase.update(dt, player, isBlocked)
                 enemy.y = enemy.y + moveY
             end
 
-            -- face direction of movement
+            -- Face the direction of movement.
             if math.abs(moveX) > math.abs(moveY) then
                 enemy.anim = moveX > 0
                     and enemy.animations.right

@@ -14,8 +14,8 @@ function Interactions.handle(object)
     if name == "QiPool" then
         return properties.message
 
-    -- chief's house
-    elseif name == "ChiefHouse" then
+    -- sect temple
+    elseif name == "SectTemple" then
         return properties.message
 
     -- not your house #1
