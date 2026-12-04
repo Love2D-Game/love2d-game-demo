@@ -12,12 +12,6 @@ function Data.newPlayer()
         exp = 0,
         expNext = 100,
 
-        maxHP = 100,
-        hp = 100,
-
-        maxMP = 40,
-        mp = 40,
-
         attack = 25,
         defense = 10,
         magic = 5,

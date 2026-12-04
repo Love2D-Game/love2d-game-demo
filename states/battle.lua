@@ -66,7 +66,7 @@ local function drawHPBar(x, y, w, h, value, maximum)
     love.graphics.setColor(1, 1, 1)
 end
 
-local function drawPlayer(player)
+local function drawPlayer(player, vitals)
     love.graphics.setColor(1, 1, 1)
     drawIdle(heroIdle, 100, 180)
     love.graphics.setFont(font)
@@ -87,23 +87,23 @@ local function drawPlayer(player)
 
     drawHPBar(
         140, 440, 180, 20,
-        player.hp, player.maxHP
+        vitals.hp, vitals.maxHp
     )
 
     love.graphics.print(
-        player.hp .. " / " .. player.maxHP,
+        vitals.hp .. " / " .. vitals.maxHp,
         140, 465
     )
 
-    love.graphics.print("MP", 100, 500)
+    love.graphics.print("Qi", 100, 500)
 
     drawHPBar(
         140, 500, 180, 20,
-        player.mp, player.maxMP
+        vitals.qi, vitals.maxQi
     )
 
     love.graphics.print(
-        player.mp .. " / " .. player.maxMP,
+        vitals.qi .. " / " .. vitals.maxQi,
         140, 525
     )
 end
@@ -195,7 +195,7 @@ local function drawMenu(battle)
             end
 
             local label = skill.name
-                .. "  MP: " .. skill.cost
+                .. "  Qi: " .. skill.cost
 
             if selected then
                 label = "> " .. label
@@ -278,9 +278,8 @@ local function drawDefeat()
         "Press ENTER to retry",
         0, 300, WIDTH, "center"
     )
-
     love.graphics.printf(
-        "Press ESC to return to exploration",
+        "Press ESC to continue to Game Over",
         0, 340, WIDTH, "center"
     )
 end
@@ -308,7 +307,7 @@ function BattleScreen.draw(battle)
     love.graphics.scale(scale)
 
     if battle.state == "battle" then
-        drawPlayer(battle.player)
+        drawPlayer(battle.player, battle.vitals)
         drawEnemies(battle)
         drawMenu(battle)
         drawBattleLog(battle)

@@ -547,7 +547,7 @@ function love.keypressed(key)
 
     -- Temporary shortcut for testing battle from exploration.
     if key == "b" and not narrator:isOpen() then
-        battleSession = Battle.new()
+        battleSession = Battle.new(player)
         BattleScreen.start()
         battleActive = true
         return
