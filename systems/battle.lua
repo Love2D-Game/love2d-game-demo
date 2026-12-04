@@ -3,6 +3,8 @@
 -- Turn-based battle logic
 
 local Data = require('systems.battle_data')
+local Items = require("data.items")
+local Inventory = require("systems.inventory")
 
 local Battle = {}
 
@@ -304,7 +306,30 @@ local function performAction(battle)
             return
 
         elseif battle.selectedMenu == 3 then
-            addLog(battle, "You don't have any items!")
+            battle.items = {}
+
+            for itemId, quantity in pairs(battle.vitals.inventory) do
+                local item = Items[itemId]
+
+                if item and item.type == "consumable" and quantity > 0 then
+                    table.insert(battle.items, {
+                        id = itemId,
+                        name = item.name,
+                        quantity = quantity,
+                    })
+                end
+            end
+
+            table.sort(battle.items, function(a, b)
+                return a.name < b.name
+            end)
+
+            if #battle.items == 0 then
+                addLog(battle, "You don't have any consumable items!")
+            else
+                battle.menuState = "items"
+                battle.selectedItem = 1
+            end
             return
 
         elseif battle.selectedMenu == 4 then
@@ -321,13 +346,21 @@ local function performAction(battle)
     end
 end
 
+local function saveAttempt(battle)
+    local vitals = battle.vitals
+    battle.attemptHp = vitals.hp
+    battle.attemptQi = vitals.qi
+    battle.attemptInventory = {}
+    for itemId, quantity in pairs(vitals.inventory) do
+        battle.attemptInventory[itemId] = quantity
+    end
+end
+
 -- Start a brand-new battle
 function Battle.new(player)
     local battle = {
         player = Data.newPlayer(),
         vitals = player,
-        attemptHp = player.hp,
-        attemptQi = player.qi,
         enemies = Data.newEnemies(),
         skills = Data.skills,
         menuOptions = Data.menuOptions,
@@ -342,6 +375,7 @@ function Battle.new(player)
         battleLog = {}
     }
 
+    saveAttempt(battle)
     addLog(battle, "A battle begins!")
     return battle
 end
@@ -352,9 +386,15 @@ function Battle.restart(battle)
     if battle.state == "defeat" then
         vitals.hp = battle.attemptHp
         vitals.qi = battle.attemptQi
+        for itemId in pairs(vitals.inventory) do
+            vitals.inventory[itemId] = nil
+        end
+        for itemId, quantity in pairs(battle.attemptInventory) do
+            vitals.inventory[itemId] = quantity
+        end
+    else
+        saveAttempt(battle)
     end
-    battle.attemptHp = vitals.hp
-    battle.attemptQi = vitals.qi
 
     battle.player.exp = 0
     battle.player.defending = false
@@ -421,6 +461,23 @@ function Battle.keypressed(battle, key)
 
         elseif key == "escape" then
             return "exit"
+        end
+
+    elseif battle.menuState == "items" then
+        if key == "up" then
+            battle.selectedItem = (battle.selectedItem - 2) % #battle.items + 1
+        elseif key == "down" then
+            battle.selectedItem = battle.selectedItem % #battle.items + 1
+        elseif key == "escape" or key == "x" then
+            battle.menuState = "main"
+        elseif key == "return" or key == "z" then
+            local item = battle.items[battle.selectedItem]
+            local used, message = Inventory.use(battle.vitals, item.id)
+            addLog(battle, message)
+            if used then
+                battle.menuState = "main"
+                finishPlayerTurn(battle)
+            end
         end
 
     -- Skill selection menu

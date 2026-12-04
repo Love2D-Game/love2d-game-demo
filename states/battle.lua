@@ -181,6 +181,25 @@ local function drawMenu(battle)
             )
         end
 
+    elseif battle.menuState == "items" then
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.print("Items", x, y)
+
+        for i, item in ipairs(battle.items) do
+            local prefix = "  "
+            if i == battle.selectedItem then
+                love.graphics.setColor(1, 1, 0)
+                prefix = "> "
+            else
+                love.graphics.setColor(1, 1, 1)
+            end
+            love.graphics.print(("%s%s ×%d"):format(prefix, item.name, item.quantity), x, y + i * 30)
+        end
+
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.setFont(smallFont)
+        love.graphics.print("Esc / X: Back", x, y + (#battle.items + 1) * 30)
+
     elseif battle.menuState == "skills" then
         love.graphics.setColor(1, 1, 1)
         love.graphics.print("Skills", x, y)
