@@ -16,6 +16,7 @@ local Items = require("data.items")
 local Interactions = require('systems.interactions')
 local UI = require('systems.ui_style')
 local LibraryChase = require('systems.library_chase')
+local QiPoolAnimation = require('systems.qi_pool_animation')
 
 local collectedPickups = {}
 local interactionMessageTimer
@@ -38,6 +39,8 @@ function love.load()
         currentMapPath,
         villageMapPath
     )
+
+    QiPoolAnimation.load(gameMap, villageMapPath)
 
     -- test if village interactables are loaded
     print("Interactables loaded:", #interactables)
@@ -127,6 +130,9 @@ local function returnToVillage(message)
         villageMapPath,
         villageMapPath
     )
+
+    -- reload the animation upon returning to village map
+    QiPoolAnimation.load(gameMap, villageMapPath)
 
     currentMapPath = villageMapPath
 
@@ -254,6 +260,10 @@ function interactWithObject(object)
         currentMapPath = result.path
         interactables = result.interactables
 
+        if currentMapPath == villageMapPath then
+            QiPoolAnimation.load(gameMap, villageMapPath)
+        end
+
         -- clear nearby interactions from previous map
         nearbyNPC = nil
         nearbyObject = nil
@@ -323,6 +333,11 @@ function love.update(dt)
     if player.hp <= 0 then
         gameOverActive = true
         return
+    end
+
+    -- animate spiritual qi pool
+    if currentMapPath == villageMapPath then
+        QiPoolAnimation.update(dt)
     end
 
     if interactionMessageTimer then
@@ -703,6 +718,11 @@ function love.draw()
         end
 
         drawTiles(gameMap.layers)
+
+        -- draw animated qi pool on village map
+        if currentMapPath == villageMapPath then
+            QiPoolAnimation.draw()
+        end
 
         -- draw hostile villager while in library
         if isLibraryMap(currentMapPath) then
