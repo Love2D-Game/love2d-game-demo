@@ -278,24 +278,33 @@ local function drawVictory(battle)
 end
 
 local function drawDefeat()
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.setFont(font)
+    deathMessage = [[
+        You sprint between the bookshelves, desperately trying to escape the familiar villager.
+        As you flail around in panic, the footsteps behind you grow louder.
 
-    love.graphics.printf(
-        "DEFEAT",
-        0, 200, WIDTH, "center"
-    )
+        Before you can reach the exit, the villager catches you by the collar.
+        "Nyehehe... you really thought you could escape me?"
 
-    love.graphics.setFont(smallFont)
+        With one terrifying drop kick, your body flew towards the ceiling, breaking it cleanly.
+        The force of the kick was so strong that you kept traveling up in the air.
+        When you landed on grass, a cow was startled and led their herd to trample over you.
 
-    love.graphics.printf(
-        "Press ENTER to retry",
-        0, 300, WIDTH, "center"
-    )
-    love.graphics.printf(
-        "Press ESC to continue to Game Over",
-        0, 340, WIDTH, "center"
-    )
+        Cause of Death: Caught by the village chief, who turned out to be the all-powerful sect leader. Actual death was due to a cow and their family. Wow mian. Didn't know someone can fail like that.
+
+        Author's Note: So... just a hint... try to survive the library chase and get... a special stone. AHEM.
+    ]]
+
+    deathStoryActive = true
+    gameOverActive = false
+
+    narrator:close()
+    interactionMessage = nil
+    nearbyNPC = nil
+    nearbyObject = nil
+end
+
+function BattleScreen.showDefeat()
+    drawDefeat()
 end
 
 function BattleScreen.draw(battle)
@@ -328,9 +337,6 @@ function BattleScreen.draw(battle)
 
     elseif battle.state == "victory" then
         drawVictory(battle)
-
-    elseif battle.state == "defeat" then
-        drawDefeat()
     end
 
     love.graphics.pop()

@@ -290,9 +290,19 @@ function love.update(dt)
     end
 
     if battleActive then
+        if battleSession.state == "defeat" then
+            battleActive = false
+
+            BattleScreen.showDefeat()
+
+            battleSession = nil
+            return
+        end
+
         if battleSession.state == "battle" then
             BattleScreen.update(dt)
         end
+
         return
     end
 
@@ -478,14 +488,6 @@ function love.keypressed(key)
         return
     end
 
-    if battleActive then
-        if Battle.keypressed(battleSession, key) == "exit" then
-            battleActive = false
-            battleSession = nil
-        end
-        return
-    end
-
     -- immortality ending controls (winning)
     if ascendedActive then
         if key == "space" or key == "return" then
@@ -496,13 +498,44 @@ function love.keypressed(key)
         return
     end
 
-    -- death story controls
     if deathStoryActive then
-        if key == "space" or key == "return" then
-            deathStoryActive = false
-            gameOverActive = true
+        if key == "space" or key == "return" or key == "kpenter" then
+            love.load()
+            introActive = false
+            menuActive = true
         end
+        return
     end
+
+-- Battle controls
+if battleActive then
+
+    if Battle.keypressed(battleSession, key) == "exit" then
+        battleActive = false
+        battleSession = nil
+    end
+
+    return
+end
+
+    -- death story controls
+    -- Battle controls take priority while battling
+    
+    if deathStoryActive then
+
+        if key == "space"
+        or key == "return"
+        or key == "kpenter" then
+
+            love.load()
+
+            introActive = false
+            menuActive = true
+        end
+
+        return
+    end
+
 
     if gameOverActive then
         local action = GameOver.keypressed(key)
