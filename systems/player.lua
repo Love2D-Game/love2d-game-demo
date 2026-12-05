@@ -71,25 +71,25 @@ function Player.update(player, dt, isBlocked)
     local oldY = player.y
 
     -- arrow keys
-    if love.keyboard.isDown("right") then
+    if love.keyboard.isDown("right", "d") then
         player.x = player.x + player.speed
         player.anim = player.animations.right
         isMoving = true
     end
 
-    if love.keyboard.isDown("left") then
+    if love.keyboard.isDown("left", "a") then
         player.x = player.x - player.speed
         player.anim = player.animations.left
         isMoving = true
     end
 
-    if love.keyboard.isDown("down") then
+    if love.keyboard.isDown("down", "s") then
         player.y = player.y + player.speed
         player.anim = player.animations.down
         isMoving = true
     end
 
-    if love.keyboard.isDown("up") then
+    if love.keyboard.isDown("up", "w") then
         player.y = player.y - player.speed
         player.anim = player.animations.up
         isMoving = true
