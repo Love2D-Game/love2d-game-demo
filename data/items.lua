@@ -15,7 +15,7 @@ local Items = {
         type = "consumable",
         effect = {
             kind = "restore_qi",
-            amount = 25,
+            amount = 50,
         },
     },
     sect_key = {
