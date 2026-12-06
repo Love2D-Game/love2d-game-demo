@@ -592,14 +592,6 @@ end
         return
     end
 
-    -- Temporary shortcut for testing battle from exploration.
-    if key == "b" and not narrator:isOpen() then
-        battleSession = Battle.new(player)
-        BattleScreen.start()
-        battleActive = true
-        return
-    end
-
     if narrator:isOpen() then
         if key == "space" or key == "return" then
             narrator:onAction()
