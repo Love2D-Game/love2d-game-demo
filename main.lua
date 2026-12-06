@@ -6,6 +6,7 @@ local Menu = require('states.menu')
 local GameOver = require('states.gameover')
 local Intro = require('states.intro')
 local InventoryHUD = require("states.inventory_hud")
+local BattleScreen = require('states.battle')
 
 -- load systems files
 local Player = require('systems.player')
@@ -16,6 +17,7 @@ local Items = require("data.items")
 local Interactions = require('systems.interactions')
 local UI = require('systems.ui_style')
 local LibraryChase = require('systems.library_chase')
+local Battle = require('systems.battle')
 local QiPoolAnimation = require('systems.qi_pool_animation')
 
 local collectedPickups = {}
@@ -54,6 +56,9 @@ function love.load()
     love.graphics.setDefaultFilter("nearest", "nearest")
 
     UI.init()
+    BattleScreen.init(anim8)
+    battleActive = false
+    battleSession = nil
 
     -- create player and load animations
     player = Player.load(anim8)
@@ -294,6 +299,23 @@ function love.update(dt)
         return
     end
 
+    if battleActive then
+        if battleSession.state == "defeat" then
+            battleActive = false
+
+            BattleScreen.showDefeat()
+
+            battleSession = nil
+            return
+        end
+
+        if battleSession.state == "battle" then
+            BattleScreen.update(dt)
+        end
+
+        return
+    end
+
     -- pause for ending success
     if ascendedActive then
         return
@@ -382,13 +404,10 @@ function love.update(dt)
                 )
             end
         )
-
-        if caught then
-            -- stop library chase
-            LibraryChase.stop()
-
-            -- explain how the player died
-            deathMessage = [[
+--i didnt want to completly get rid of the death message so I made it a comment incase we wanted to
+--use it agian cuese its a good death screen
+--[[
+            deathMessage = 
         You sprint between the bookshelves, desperately trying to escape the familiar villager.
         As you flail around in panic, the footsteps behind you grow louder.
 
@@ -402,12 +421,14 @@ function love.update(dt)
         Cause of Death: Caught by the village chief, who turned out to be the all-powerful sect leader. Actual death was due to a cow and their family. Wow mian. Didn't know someone can fail like that. 😲
 
         Author's Note: So... just a hint... try to survive the library chase and get... a special stone. AHEM.
-            ]]
+ ]]
 
-            -- Show the dark red death story first
-            deathStoryActive = true
-            gameOverActive = false
-
+        if caught then
+            -- stop library chase
+            LibraryChase.stop()
+            battleSession = Battle.new(player)
+            BattleScreen.start()
+            battleActive = true
             -- Clear any active interactions
             narrator:close()
             interactionMessage = nil
@@ -492,13 +513,44 @@ function love.keypressed(key)
         return
     end
 
-    -- death story controls
     if deathStoryActive then
-        if key == "space" or key == "return" then
-            deathStoryActive = false
-            gameOverActive = true
+        if key == "space" or key == "return" or key == "kpenter" then
+            love.load()
+            introActive = false
+            menuActive = true
         end
+        return
     end
+
+-- Battle controls
+if battleActive then
+
+    if Battle.keypressed(battleSession, key) == "exit" then
+        battleActive = false
+        battleSession = nil
+    end
+
+    return
+end
+
+    -- death story controls
+    -- Battle controls take priority while battling
+    
+    if deathStoryActive then
+
+        if key == "space"
+        or key == "return"
+        or key == "kpenter" then
+
+            love.load()
+
+            introActive = false
+            menuActive = true
+        end
+
+        return
+    end
+
 
     if gameOverActive then
         local action = GameOver.keypressed(key)
@@ -537,6 +589,14 @@ function love.keypressed(key)
             pickupConfirmation = nil
             interactionMessageTimer = nil
         end
+        return
+    end
+
+    -- Temporary shortcut for testing battle from exploration.
+    if key == "b" and not narrator:isOpen() then
+        battleSession = Battle.new(player)
+        BattleScreen.start()
+        battleActive = true
         return
     end
 
@@ -700,6 +760,11 @@ function love.draw()
 
         love.graphics.setColor(1, 1, 1)
 
+        return
+    end
+
+    if battleActive then
+        BattleScreen.draw(battleSession)
         return
     end
 
