@@ -11,11 +11,11 @@ local Items = {
 
     spirit_pill = {
         name = "Spirit Pill",
-        description = "Restores up to 20 Qi.",
+        description = "Restores up to 25 Qi.",
         type = "consumable",
         effect = {
             kind = "restore_qi",
-            amount = 20,
+            amount = 25,
         },
     },
     sect_key = {
