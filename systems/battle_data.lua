@@ -56,8 +56,8 @@ Data.skills = {
 
     {
         name = "Power Strike",
-        cost = 20,
-        power = 40
+        cost = 25,
+        power = 50
     }
 }
 
